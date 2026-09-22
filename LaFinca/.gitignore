@@ -16,3 +16,4 @@ bin/
 
 # Archivos compilados de Java
 *.class/bin/
+/target/

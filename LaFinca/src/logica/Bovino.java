@@ -64,4 +64,12 @@ public abstract class Bovino {
 
 	public String getId() {return id;}
 
+	public String getUrlImagen() {
+		return urlImagen;
+	}
+
+	public void setUrlImagen(String urlImagen) {
+		this.urlImagen = urlImagen;
+	}
+
 }

@@ -1,7 +1,6 @@
 package logica;
 
 import java.util.ArrayList;
-import java.io.*;
 
 public class GestionFinca {
 	private ArrayList<Toro> losToros;
@@ -16,6 +15,7 @@ public class GestionFinca {
 		losBecerritos = new ArrayList<>();
 
 		GestorBaseDatos.inicializarEstructura();
+		GestorBaseDatos.cargarBovinosDesdeBD(this);
 	}
 	
 	public void agregarVaca(Vaca V1)
@@ -26,12 +26,12 @@ public class GestionFinca {
 	
 	public void agregarToro(Toro T1)
 	{
-		//GestorBaseDatos.insertarToro(T1);
+		GestorBaseDatos.insertarToro(T1);
 		losToros.add(T1);
 	}
 	public void agregarBecerrito(Becerrito B1)
 	{
-		//GestorBaseDatos.insertarBecerrito(B1);
+		GestorBaseDatos.insertarBecerrito(B1);
 		losBecerritos.add(B1);
 	}
 	
@@ -44,25 +44,18 @@ public class GestionFinca {
 		return finca;
 	}
 	
-	public Toro buscarToroPorNombre(String nombre)
-	{
-		for (Toro toro : losToros) {
-			if(toro.getNombre().equalsIgnoreCase(nombre))
-			{
-				return toro;
-			}
-		}
-		return null;
+	public Bovino buscarBovinoPorId(String id) {
+	    for (Vaca vaca : lasVacas) if (vaca.getId().equals(id)) return vaca;
+	    for (Toro toro : losToros) if (toro.getId().equals(id)) return toro;
+	    for (Becerrito becerro : losBecerritos) if (becerro.getId().equals(id)) return becerro;
+	    return null;
 	}
 
-	public Vaca buscarVacaPorId(String string) {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-	public void eliminarVacaPorIndex(Vaca selected) {
-		// TODO Auto-generated method stub
-		
+	public void eliminarBovino(Bovino bovino) {
+	    if (bovino instanceof Vaca) lasVacas.remove(bovino);
+	    else if (bovino instanceof Toro) losToros.remove(bovino);
+	    else if (bovino instanceof Becerrito) losBecerritos.remove(bovino);
+	    GestorBaseDatos.eliminarBovino(bovino.getId());
 	}
 
 	public ArrayList<Toro> getLosToros() {
@@ -91,6 +84,11 @@ public class GestionFinca {
 
 	public static int getIdBovino() {
 		return idBovino;
+	}
+
+	public Toro buscarToroPorNombre(String nombre) {
+		for (Toro toro : losToros) if (toro.getNombre().equalsIgnoreCase(nombre)) return toro;
+		return null;
 	}
 	
 	

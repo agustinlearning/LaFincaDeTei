@@ -2,18 +2,26 @@ package visual;
 
 import java.awt.BorderLayout;
 import java.awt.EventQueue;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 
 import javax.swing.JFrame;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
-import javax.swing.JMenuBar;
-import javax.swing.JMenu;
-import javax.swing.JMenuItem;
-import java.awt.event.ActionListener;
-import java.awt.event.ActionEvent;
+import javax.swing.SwingConstants;
 
 public class Principal extends JFrame {
 
+	/**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	/**
+	 * 
+	 */
 	private JPanel contentPane;
 
 	/**
@@ -21,6 +29,7 @@ public class Principal extends JFrame {
 	 */
 	public static void main(String[] args) {
 		EventQueue.invokeLater(new Runnable() {
+			@Override
 			public void run() {
 				try {
 					Principal frame = new Principal();
@@ -38,32 +47,38 @@ public class Principal extends JFrame {
 	public Principal() {
 		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 		setBounds(100, 100, 834, 529);
+		setLocationRelativeTo(null);
 		
 		JMenuBar menuBar = new JMenuBar();
 		setJMenuBar(menuBar);
 		
-		JMenu MenuVacas = new JMenu("Bovinos");
-		menuBar.add(MenuVacas);
+		JMenu MenuBovinos = new JMenu("Bovinos");
+		MenuBovinos.setHorizontalAlignment(SwingConstants.LEFT);
+		menuBar.add(MenuBovinos);
 		
 		JMenuItem mntmNewMenuItem = new JMenuItem("Agregar");
+		mntmNewMenuItem.setHorizontalAlignment(SwingConstants.LEFT);
 		mntmNewMenuItem.addActionListener(new ActionListener() {
+			@Override
 			public void actionPerformed(ActionEvent e) {
 				AgregarBovino agregarBovino = new AgregarBovino();
 				agregarBovino.setModal(true);
 				agregarBovino.setVisible(true);
 			}
 		});
-		MenuVacas.add(mntmNewMenuItem);
+		MenuBovinos.add(mntmNewMenuItem);
 		
 		JMenuItem mntmNewMenuItem_1 = new JMenuItem("Listar");
+		mntmNewMenuItem_1.setHorizontalAlignment(SwingConstants.LEFT);
 		mntmNewMenuItem_1.addActionListener(new ActionListener() {
+			@Override
 			public void actionPerformed(ActionEvent e) {
 				ListarBovinos listarVaca = new ListarBovinos();
 				listarVaca.setModal(true);
 				listarVaca.setVisible(true);
 			}
 		});
-		MenuVacas.add(mntmNewMenuItem_1);
+		MenuBovinos.add(mntmNewMenuItem_1);
 		contentPane = new JPanel();
 		contentPane.setBorder(new EmptyBorder(5, 5, 5, 5));
 		contentPane.setLayout(new BorderLayout(0, 0));
