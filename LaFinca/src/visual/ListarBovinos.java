@@ -31,6 +31,7 @@ import javax.swing.table.DefaultTableModel;
 import logica.Vaca;
 import logica.Becerrito;
 import logica.Bovino;
+import logica.Embarazo;
 import logica.GestionFinca;
 import logica.Toro;
 import javax.swing.JComboBox;
@@ -216,18 +217,26 @@ public class ListarBovinos extends JDialog {
 	    if(tipo.equalsIgnoreCase("vacas")){
 	    	for(Vaca vaca : GestionFinca.getInstancia().getLasVacas()) {
 	    		row[0] = vaca.getId();
-	    	    row[1] = vaca.getNombre();
-	    	    row[2] = vaca.getRaza();
-	    	    row[3] = "Vaca";
-	    	    row[4] = buscarImagen("img_" + vaca.getId());
-		        if(vaca.getUltimoEmbarazo() != null) {
-		            row[5] = vaca.getUltimoEmbarazo().getFinalizado().toString();
-		            LocalDate temp = vaca.getUltimoEmbarazo().getFechaEmbarazo();
-		            row[6] = temp.plusMonths(9).toString();
-		        } else {
-		            row[5] = "N/A"; 
-		            row[6] = "N/A";
-		        }
+	            row[1] = vaca.getNombre();
+	            row[2] = vaca.getRaza();
+	            row[3] = "Vaca";
+	            row[4] = buscarImagen("img_" + vaca.getId());
+	            if(vaca.getUltimoEmbarazo() != null) {
+	                Embarazo ultimo = vaca.getUltimoEmbarazo();
+	                
+	                if (Boolean.TRUE.equals(ultimo.getFinalizado())) {
+	                    row[5] = "No (Último Finalizado)";
+	                    row[6] = "N/A";
+	                } else {
+	                    row[5] = ultimo.obtenerEstadoEmbarazo(); 
+
+	                    LocalDate fechaParto = ultimo.getFechaEmbarazo().plusDays(283);
+	                    row[6] = fechaParto.toString();
+	                }
+	            } else {
+	                row[5] = "N/A"; 
+	                row[6] = "N/A";
+	            }
 		        if(busqueda.isEmpty())
 		        {
 		        	model.addRow(row);

@@ -29,9 +29,21 @@ public class GestorBaseDatos {
                 + "vivo INTEGER, "
                 + "numero TEXT" 
                 + ");";
+        String sqlEmbarazo = "CREATE TABLE IF NOT EXISTS Embarazo ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "idVaca TEXT, "
+                + "idToro TEXT, "
+                + "fechaEmbarazo TEXT, "
+                + "fechaParto TEXT, "
+                + "finalizado INTEGER, "
+                + "FOREIGN KEY(idVaca) REFERENCES Bovino(id)"
+                + ");";
+
+        
 
         try (Connection conn = conectar(); Statement stmt = conn.createStatement()) {
             stmt.execute(sqlBovino);
+            stmt.execute(sqlEmbarazo);
             System.out.println("Base de datos inicializada correctamente.");
         } catch (SQLException e) {
             System.out.println("Error al crear las tablas: " + e.getMessage());
@@ -205,6 +217,43 @@ public class GestorBaseDatos {
             pstmt.executeUpdate();
         } catch (SQLException e) {
             System.out.println("Error al eliminar: " + e.getMessage());
+        }
+    }
+    
+    public static void insertarEmbarazo(Embarazo embarazo, String idVaca) {
+        String sql = "INSERT INTO Embarazo(idVaca, fechaEmbarazo, finalizado) VALUES(?, ?, ?)";
+
+        try (Connection conn = conectar();
+             PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            pstmt.setString(1, idVaca);
+            pstmt.setString(2, embarazo.getFechaEmbarazo().toString());
+            pstmt.setInt(3, 0); 
+
+            pstmt.executeUpdate();
+            try (ResultSet generatedKeys = pstmt.getGeneratedKeys()) {
+                if (generatedKeys.next()) {
+                }
+            }
+        } catch (SQLException e) {
+            System.out.println("Error al insertar el embarazo: " + e.getMessage());
+        }
+    }
+
+    public static void actualizarEmbarazoParto(Embarazo embarazo, String idToro) {
+        String sql = "UPDATE Embarazo SET fechaParto = ?, finalizado = 1, idToro = ? WHERE fechaEmbarazo = ?";
+
+        try (Connection conn = conectar();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, embarazo.getFechaParto().toString());
+            pstmt.setString(2, idToro);
+            pstmt.setString(3, embarazo.getFechaEmbarazo().toString());
+
+            pstmt.executeUpdate();
+            System.out.println("Parto actualizado en la base de datos.");
+        } catch (SQLException e) {
+            System.out.println("Error al actualizar el embarazo: " + e.getMessage());
         }
     }
     
