@@ -83,6 +83,7 @@ public class RegistrarEmbarazo extends JDialog {
                     Embarazo nuevoEmbarazo = new Embarazo(dpFechaEmbarazo.getDate());
                     
                     vacaSeleccionada.getMisEmbarazos().add(nuevoEmbarazo);
+                    logica.GestorBaseDatos.insertarEmbarazo(nuevoEmbarazo, vacaSeleccionada.getId());
                     
                     JOptionPane.showMessageDialog(null, "Embarazo registrado exitosamente", "Información", JOptionPane.INFORMATION_MESSAGE);
                     dispose();

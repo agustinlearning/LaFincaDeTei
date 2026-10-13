@@ -6,17 +6,26 @@ public class GestionFinca {
 	private ArrayList<Toro> losToros;
 	private ArrayList<Vaca> lasVacas;
 	private ArrayList<Becerrito> losBecerritos;
+	private ArrayList<Medicamento> catalogoMedicamentos;
 	public static GestionFinca finca = null;
 	public static int idBovino=1;
 	
 	public GestionFinca() {
-		losToros = new ArrayList<>();
-		lasVacas = new ArrayList<>();
-		losBecerritos = new ArrayList<>();
+        losToros = new ArrayList<>();
+        lasVacas = new ArrayList<>();
+        losBecerritos = new ArrayList<>();
+        catalogoMedicamentos = new ArrayList<>();
 
-		GestorBaseDatos.inicializarEstructura();
-		GestorBaseDatos.cargarBovinosDesdeBD(this);
-	}
+        GestorBaseDatos.inicializarEstructura();
+        catalogoMedicamentos = GestorBaseDatos.cargarCatalogoMedicamentos();
+
+        lasVacas = GestorBaseDatos.cargarVacas();
+        losToros = GestorBaseDatos.cargarToros();
+        losBecerritos = GestorBaseDatos.cargarBecerritos();
+        GestorBaseDatos.cargarEmbarazos(lasVacas); 
+        GestorBaseDatos.cargarHistorialMedico(this);
+        idBovino = lasVacas.size() + losToros.size() + losBecerritos.size() + 1;
+    }
 	
 	public void agregarVaca(Vaca V1)
 	{
@@ -57,6 +66,12 @@ public class GestionFinca {
 	    else if (bovino instanceof Becerrito) losBecerritos.remove(bovino);
 	    GestorBaseDatos.eliminarBovino(bovino.getId());
 	}
+	
+	public void eliminarMedicamentoCatalogo(logica.Medicamento med) {
+        catalogoMedicamentos.remove(med);
+        GestorBaseDatos.eliminarMedicamentoCatalogo(med.getId());
+    }
+	
 
 	public ArrayList<Toro> getLosToros() {
 		return losToros;
@@ -91,5 +106,12 @@ public class GestionFinca {
 		return null;
 	}
 	
+	public ArrayList<Medicamento> getCatalogoMedicamentos() {
+        return catalogoMedicamentos;
+    }
+    
+    public void agregarMedicamentoCatalogo(Medicamento m) {
+        catalogoMedicamentos.add(m);
+    }
 	
 }

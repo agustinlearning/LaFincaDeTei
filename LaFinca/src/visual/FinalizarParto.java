@@ -115,6 +115,7 @@ public class FinalizarParto extends JDialog {
                     LocalDate fechaNacimiento = dpFechaParto.getDate();
                     
                     embarazo.terminarEmbarazo(nombreToro, fechaNacimiento);
+                    logica.GestorBaseDatos.actualizarEmbarazoParto(embarazo, nombreToro);
                     Becerrito nuevoBecerro = new Becerrito(null, txtNombreBecerro.getText(), "", fechaNacimiento, txtRazaBecerro.getText(), "Nacido en finca");
                     GestionFinca.getInstancia().agregarBecerrito(nuevoBecerro);
                     vacaMadre.getMisHijos().add(nuevoBecerro);

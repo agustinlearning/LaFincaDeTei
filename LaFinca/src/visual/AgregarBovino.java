@@ -36,6 +36,7 @@ public class AgregarBovino extends JDialog {
 	private JLabel lblContenedorImagen;
 	private Bovino bovinoAModificar = null;
 	
+	
 	private DatePicker dpFechaNac;
 	
 	private JTextField txtRaza;
@@ -88,7 +89,7 @@ public class AgregarBovino extends JDialog {
 				JButton okButton = new JButton("Guardar");
 				okButton.addActionListener(new ActionListener() {
 				    public void actionPerformed(ActionEvent e) {
-				        if (bovinoAModificar != null) {
+				    	if (bovinoAModificar != null) {
 				            
 				            bovinoAModificar.setNombre(txtNombre.getText());
 				            bovinoAModificar.setRaza(txtRaza.getText());
@@ -97,6 +98,28 @@ public class AgregarBovino extends JDialog {
 				            
 				            if (bovinoAModificar instanceof Becerrito) {
 				                ((Becerrito) bovinoAModificar).setNumero(txtNumero.getText());
+				            }
+				            
+				            // ---> INICIO NUEVA LÓGICA DE CONVERSIÓN <---
+				            String tipoSeleccionado = (String) cbxTipo.getSelectedItem();
+				            
+				            if (bovinoAModificar instanceof Becerrito) {
+				                if (tipoSeleccionado.equalsIgnoreCase("Vaca")) {
+				                    Vaca nuevaVaca = new Vaca(bovinoAModificar.getId(), bovinoAModificar.getNombre(), bovinoAModificar.getUrlImagen(), bovinoAModificar.getFechaNac(), bovinoAModificar.getRaza(), bovinoAModificar.getProcedencia());
+				                    GestionFinca.getInstancia().getLasVacas().add(nuevaVaca);
+				                    GestionFinca.getInstancia().getLosBecerritos().remove(bovinoAModificar);
+				                    GestorBaseDatos.actualizarTipoBovino(bovinoAModificar.getId(), "VACA");
+				                    
+				                    bovinoAModificar = nuevaVaca; // Reasignamos para que la imagen se guarde en la Vaca si seleccionaste una nueva
+				                    
+				                } else if (tipoSeleccionado.equalsIgnoreCase("Toro")) {
+				                    Toro nuevoToro = new Toro(bovinoAModificar.getId(), bovinoAModificar.getNombre(), bovinoAModificar.getUrlImagen(), bovinoAModificar.getFechaNac(), bovinoAModificar.getRaza(), bovinoAModificar.getProcedencia());
+				                    GestionFinca.getInstancia().getLosToros().add(nuevoToro);
+				                    GestionFinca.getInstancia().getLosBecerritos().remove(bovinoAModificar);
+				                    GestorBaseDatos.actualizarTipoBovino(bovinoAModificar.getId(), "TORO");
+				                    
+				                    bovinoAModificar = nuevoToro; // Reasignamos para que la imagen se guarde en el Toro si seleccionaste una nueva
+				                }
 				            }
 				            
 				            GestorBaseDatos.actualizarBovino(bovinoAModificar);
@@ -366,6 +389,36 @@ public class AgregarBovino extends JDialog {
 	        txtNumero.setText(((Becerrito)bovino).getNumero());
 	    }
 	}
+	
+	public void cargarDatosParaEdicion(logica.Bovino bovino) {
+        this.bovinoAModificar = bovino;
+        setTitle("Modificar Bovino: " + bovino.getNombre());
+        
+        txtNombre.setText(bovino.getNombre());
+        txtRaza.setText(bovino.getRaza());
+        dpFechaNac.setDate(bovino.getFechaNac());
+        cbxProcedencia.setSelectedItem(bovino.getProcedencia());
+        
+        if (bovino instanceof logica.Vaca) {
+            cbxTipo.setSelectedIndex(0);
+        } else if (bovino instanceof logica.Toro) {
+            cbxTipo.setSelectedIndex(1);
+        } else if (bovino instanceof logica.Becerrito) {
+            cbxTipo.setSelectedIndex(2);
+        }
+        
+        // Cargar imagen si existe
+        if (bovino.getUrlImagen() != null && !bovino.getUrlImagen().isEmpty()) {
+            try {
+                ImageIcon imagenIcono = new ImageIcon(bovino.getUrlImagen());
+                java.awt.Image imagenEscalada = imagenIcono.getImage().getScaledInstance(200, 200, java.awt.Image.SCALE_SMOOTH);
+                lblContenedorImagen.setIcon(new ImageIcon(imagenEscalada));
+                lblContenedorImagen.setText("");
+            } catch (Exception e) {
+                System.out.println("No se pudo cargar la imagen previa");
+            }
+        }
+    }
 	
 	private void clear() {
 		txtNombre.setText("");

@@ -7,6 +7,11 @@ import java.awt.event.ActionListener;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
 import javax.swing.JFrame;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
@@ -37,12 +42,23 @@ public class Principal extends JFrame {
 	 * Launch the application.
 	 */
 	public static void main(String[] args) {
+		Path carpetaDestino = Paths.get("src/images");
+		if (!Files.exists(carpetaDestino)) {
+			try {
+				Files.createDirectories(carpetaDestino);
+				System.out.println("Entorno preparado: Carpeta src/images creada automáticamente.");
+			} catch (IOException e) {
+				System.out.println("Error al crear la carpeta: " + e.getMessage());
+			}
+		}
+
 		EventQueue.invokeLater(new Runnable() {
-			@Override
 			public void run() {
 				try {
 					Principal frame = new Principal();
 					frame.setVisible(true);
+					logica.GestionFinca.getInstancia(); 
+					
 				} catch (Exception e) {
 					e.printStackTrace();
 				}
@@ -107,6 +123,29 @@ public class Principal extends JFrame {
 		});
 		MenuEmbarazos.add(mntmNewMenuItem_2);
 		
+		JMenu menuMedicamentos = new JMenu("Medicamentos");
+        menuBar.add(menuMedicamentos);
+        
+        JMenuItem mntmAgregarMed = new JMenuItem("Agregar al Catálogo");
+        mntmAgregarMed.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                AgregarMedicamento ventana = new AgregarMedicamento();
+                ventana.setModal(true);
+                ventana.setVisible(true);
+            }
+        });
+        menuMedicamentos.add(mntmAgregarMed);
+        
+        JMenuItem mntmListarMed = new JMenuItem("Listar / Administrar Catálogo");
+        mntmListarMed.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                ListarMedicamentos ventanaCatalogo = new ListarMedicamentos();
+                ventanaCatalogo.setModal(true);
+                ventanaCatalogo.setVisible(true);
+            }
+        });
+        menuMedicamentos.add(mntmListarMed);
+		
 		JMenuItem mntmNewMenuItem_3 = new JMenuItem("Registrar Parto");
 		mntmNewMenuItem_3.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
@@ -120,6 +159,8 @@ public class Principal extends JFrame {
 		contentPane.setBorder(new EmptyBorder(5, 5, 5, 5));
 		contentPane.setLayout(new BorderLayout(0, 0));
 		setContentPane(contentPane);
+		
+		
 		
 		JPanel panel = new JPanel();
 		contentPane.add(panel, BorderLayout.CENTER);

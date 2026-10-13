@@ -1,6 +1,7 @@
 package logica;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 
 public abstract class Bovino {
 	protected String id;
@@ -9,6 +10,7 @@ public abstract class Bovino {
 	protected String urlImagen;
 	protected String raza;
 	protected String procedencia;
+	protected ArrayList<Medicamento> misMedicamentos;
 	protected Boolean vivo = true;
 
 	public Bovino(String id, String nombre, String urlImagen, LocalDate fechaNac, String raza, String procedencia) {
@@ -18,6 +20,7 @@ public abstract class Bovino {
 		this.fechaNac = fechaNac;
 		this.raza = raza;
 		this.procedencia = procedencia;
+		this.misMedicamentos = new ArrayList<>();
 	}
 
 	public String getNombre() {
@@ -67,6 +70,10 @@ public abstract class Bovino {
 	public String getUrlImagen() {
 		return urlImagen;
 	}
+	
+	public ArrayList<Medicamento> getMisMedicamentos() {
+        return misMedicamentos;
+    }
 
 	public void setUrlImagen(String urlImagen) {
 		this.urlImagen = urlImagen;
