@@ -126,7 +126,7 @@ public class Principal extends JFrame {
 		JMenu menuMedicamentos = new JMenu("Medicamentos");
         menuBar.add(menuMedicamentos);
         
-        JMenuItem mntmAgregarMed = new JMenuItem("Agregar al Catálogo");
+        JMenuItem mntmAgregarMed = new JMenuItem("Agregar al Catalogo");
         mntmAgregarMed.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 AgregarMedicamento ventana = new AgregarMedicamento();
@@ -136,7 +136,7 @@ public class Principal extends JFrame {
         });
         menuMedicamentos.add(mntmAgregarMed);
         
-        JMenuItem mntmListarMed = new JMenuItem("Listar / Administrar Catálogo");
+        JMenuItem mntmListarMed = new JMenuItem("Listar / Administrar Catalogo");
         mntmListarMed.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 ListarMedicamentos ventanaCatalogo = new ListarMedicamentos();
