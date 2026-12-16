@@ -1,7 +1,14 @@
 package logica;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.sql.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -9,29 +16,66 @@ import java.util.Set;
 
 public class GestorBaseDatos {
 
-    private static String url = "jdbc:sqlite:datos_finca.db";
+    private static String urlOverride = null;
+    private static final int SCHEMA_VERSION_ACTUAL = 3;
 
     public static void setDatabaseUrl(String nuevaUrl) {
         if (nuevaUrl != null && !nuevaUrl.trim().isEmpty()) {
-            url = nuevaUrl;
+            urlOverride = nuevaUrl;
+        } else {
+            urlOverride = null;
         }
     }
 
     public static String getDatabaseUrl() {
-        return url;
+        return (urlOverride != null) ? urlOverride : ConfiguracionApp.getUrlBaseDatos();
     }
 
     public static Connection conectar() {
         Connection conexion = null;
         try {
-            conexion = DriverManager.getConnection(url);
+            conexion = DriverManager.getConnection(getDatabaseUrl());
         } catch (SQLException e) {
             System.err.println("Error al conectar con SQLite: " + e.getMessage());
         }
         return conexion;
     }
 
+    public static Path crearCopiaSeguridad() throws IOException {
+        String actualUrl = getDatabaseUrl();
+        String rutaOrigenStr = actualUrl.startsWith("jdbc:sqlite:") ? actualUrl.substring("jdbc:sqlite:".length()) : actualUrl;
+        Path origen = Paths.get(rutaOrigenStr);
+        if (!Files.isRegularFile(origen)) {
+            throw new IOException("No se encontró el archivo de base de datos en: " + origen);
+        }
+        Path dirBackups = ConfiguracionApp.getDirectorioBackups();
+        Files.createDirectories(dirBackups);
+        String marcaTiempo = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+        Path destino = dirBackups.resolve("datos_finca_" + marcaTiempo + ".db");
+        Files.copy(origen, destino, StandardCopyOption.REPLACE_EXISTING);
+        return destino;
+    }
+
+    public static int getSchemaVersion() {
+        try (Connection conn = conectar()) {
+            if (conn == null) return 0;
+            try (Statement stmt = conn.createStatement();
+                 ResultSet rs = stmt.executeQuery("SELECT MAX(version) FROM schema_version")) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException ignored) {
+        }
+        return 0;
+    }
+
     public static void inicializarEstructura() {
+        String sqlSchemaVersion = "CREATE TABLE IF NOT EXISTS schema_version ("
+                + "version INTEGER PRIMARY KEY, "
+                + "applied_at TEXT NOT NULL"
+                + ");";
+
         String sqlBovino = "CREATE TABLE IF NOT EXISTS Bovino ("
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
                 + "tipo TEXT NOT NULL, "
@@ -65,6 +109,7 @@ public class GestorBaseDatos {
         String sqlHistorialMed = "CREATE TABLE IF NOT EXISTS HistorialMedico ("
                 + "idBovino TEXT, "
                 + "idMedicamento INTEGER, "
+                + "fechaAplicacion TEXT, "
                 + "FOREIGN KEY(idBovino) REFERENCES Bovino(id), "
                 + "FOREIGN KEY(idMedicamento) REFERENCES MedicamentoCatalogo(id)"
                 + ");";
@@ -73,35 +118,71 @@ public class GestorBaseDatos {
             if (conn == null) {
                 return;
             }
+            stmt.execute(sqlSchemaVersion);
             stmt.execute(sqlBovino);
             stmt.execute(sqlEmbarazo);
             stmt.execute(sqlMedicamentos);
             stmt.execute(sqlHistorialMed);
-            migrarColumnasBovinoSiFaltan(conn);
-            System.out.println("Base de datos inicializada correctamente.");
+            ejecutarMigraciones(conn);
+            System.out.println("Base de datos inicializada correctamente (esquema v" + SCHEMA_VERSION_ACTUAL + ").");
         } catch (SQLException e) {
             System.err.println("Error al crear las tablas: " + e.getMessage());
         }
     }
 
-    private static void migrarColumnasBovinoSiFaltan(Connection conn) throws SQLException {
+    private static void ejecutarMigraciones(Connection conn) throws SQLException {
+        int versionActual = 0;
+        try (Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery("SELECT MAX(version) FROM schema_version")) {
+            if (rs.next()) {
+                versionActual = rs.getInt(1);
+            }
+        }
+
+        if (versionActual < 2) {
+            Set<String> colsBovino = obtenerColumnasTabla(conn, "Bovino");
+            try (Statement stmt = conn.createStatement()) {
+                if (!colsBovino.contains("idmadre")) {
+                    stmt.execute("ALTER TABLE Bovino ADD COLUMN idMadre TEXT");
+                }
+                if (!colsBovino.contains("idpadre")) {
+                    stmt.execute("ALTER TABLE Bovino ADD COLUMN idPadre TEXT");
+                }
+                if (!colsBovino.contains("genero")) {
+                    stmt.execute("ALTER TABLE Bovino ADD COLUMN genero TEXT");
+                }
+            }
+            registrarVersionEsquema(conn, 2);
+        }
+
+        if (versionActual < 3) {
+            Set<String> colsHist = obtenerColumnasTabla(conn, "HistorialMedico");
+            try (Statement stmt = conn.createStatement()) {
+                if (!colsHist.contains("fechaaplicacion")) {
+                    stmt.execute("ALTER TABLE HistorialMedico ADD COLUMN fechaAplicacion TEXT");
+                }
+            }
+            registrarVersionEsquema(conn, 3);
+        }
+    }
+
+    private static Set<String> obtenerColumnasTabla(Connection conn, String tabla) throws SQLException {
         Set<String> columnas = new HashSet<>();
         try (Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery("PRAGMA table_info(Bovino)")) {
+             ResultSet rs = stmt.executeQuery("PRAGMA table_info(" + tabla + ")")) {
             while (rs.next()) {
                 columnas.add(rs.getString("name").toLowerCase());
             }
         }
-        try (Statement stmt = conn.createStatement()) {
-            if (!columnas.contains("idmadre")) {
-                stmt.execute("ALTER TABLE Bovino ADD COLUMN idMadre TEXT");
-            }
-            if (!columnas.contains("idpadre")) {
-                stmt.execute("ALTER TABLE Bovino ADD COLUMN idPadre TEXT");
-            }
-            if (!columnas.contains("genero")) {
-                stmt.execute("ALTER TABLE Bovino ADD COLUMN genero TEXT");
-            }
+        return columnas;
+    }
+
+    private static void registrarVersionEsquema(Connection conn, int version) throws SQLException {
+        String sql = "INSERT OR REPLACE INTO schema_version(version, applied_at) VALUES(?, ?)";
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setInt(1, version);
+            pstmt.setString(2, LocalDateTime.now().toString());
+            pstmt.executeUpdate();
         }
     }
 

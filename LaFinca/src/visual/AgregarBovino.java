@@ -1,56 +1,66 @@
 package visual;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.ItemEvent;
-import java.awt.event.ItemListener;
-
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 
+import javax.swing.BorderFactory;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+import javax.swing.WindowConstants;
 import javax.swing.border.EmptyBorder;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import javax.swing.*;
 
 import com.github.lgooddatepicker.components.DatePicker;
 import com.github.lgooddatepicker.components.DatePickerSettings;
 
 import logica.Becerrito;
 import logica.Bovino;
+import logica.ConfiguracionApp;
 import logica.GestionFinca;
-import logica.Vaca;
 import logica.GestorBaseDatos;
 import logica.Toro;
+import logica.Vaca;
 
 public class AgregarBovino extends JDialog {
 
-	private final JPanel contentPanel = new JPanel();
+	private static final long serialVersionUID = 1L;
 	private JTextField txtNombre;
 	private JButton btnSeleccionar;
 	private JLabel lblContenedorImagen;
 	private Bovino bovinoAModificar = null;
 
 	private DatePicker dpFechaNac;
-
 	private JTextField txtRaza;
 	private JComboBox<String> cbxProcedencia;
 	private JComboBox<String> cbxTipo;
 	private JLabel lblNumero;
 	private JTextField txtNumero;
+	private JLabel lblGenero;
+	private JComboBox<String> cbxGenero;
 
 	private File archivoSeleccionado;
 
-	/**
-	 * Launch the application.
-	 */
 	public static void main(String[] args) {
+		EstilosUI.aplicarTemaInicial();
 		try {
 			AgregarBovino dialog = new AgregarBovino();
 			dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
@@ -60,237 +70,128 @@ public class AgregarBovino extends JDialog {
 		}
 	}
 
-	/**
-	 * Create the dialog.
-	 */
 	public AgregarBovino() {
 		setTitle("Registrar Bovino");
-		setBounds(100, 100, 810, 387);
-		getContentPane().setLayout(new BorderLayout());
-		contentPanel.setBorder(new EmptyBorder(5, 5, 5, 5));
-		getContentPane().add(contentPanel, BorderLayout.CENTER);
-		contentPanel.setLayout(null);
-		setResizable(false);
+		setMinimumSize(new Dimension(680, 400));
+		setSize(740, 420);
+		setResizable(true);
 		setLocationRelativeTo(null);
+		getContentPane().setLayout(new BorderLayout(0, 10));
 
-		JLabel lblNewLabel = new JLabel("Nombre: ");
-		lblNewLabel.setBounds(51, 36, 69, 20);
-		contentPanel.add(lblNewLabel);
+		JPanel contentPanel = new JPanel(new BorderLayout(20, 0));
+		contentPanel.setBorder(new EmptyBorder(18, 20, 10, 20));
+		getContentPane().add(contentPanel, BorderLayout.CENTER);
 
-		txtNombre = new JTextField();
-		txtNombre.setBounds(161, 33, 146, 26);
-		contentPanel.add(txtNombre);
-		txtNombre.setColumns(10);
+		// --- COLUMNA IZQUIERDA: Formulario con GridBagLayout ---
+		JPanel formPanel = new JPanel(new GridBagLayout());
+		GridBagConstraints gbc = new GridBagConstraints();
+		gbc.insets = new Insets(7, 4, 7, 10);
+		gbc.anchor = GridBagConstraints.WEST;
+		gbc.fill = GridBagConstraints.HORIZONTAL;
 
-		{
-			JPanel buttonPane = new JPanel();
-			buttonPane.setLayout(new FlowLayout(FlowLayout.RIGHT));
-			getContentPane().add(buttonPane, BorderLayout.SOUTH);
-			{
-				JButton okButton = new JButton("Guardar");
-				okButton.addActionListener(new ActionListener() {
-					public void actionPerformed(ActionEvent e) {
-						String nombre = txtNombre.getText().trim();
-						String raza = txtRaza.getText().trim();
-						LocalDate fechaNac = dpFechaNac.getDate();
-						String procedencia = (String) cbxProcedencia.getSelectedItem();
+		int fila = 0;
 
-						if (nombre.isEmpty()) {
-							JOptionPane.showMessageDialog(AgregarBovino.this, "Debe ingresar el nombre del bovino.", "Validación", JOptionPane.WARNING_MESSAGE);
-							return;
-						}
-						if (fechaNac == null) {
-							JOptionPane.showMessageDialog(AgregarBovino.this, "Debe seleccionar una fecha de nacimiento válida.", "Validación", JOptionPane.WARNING_MESSAGE);
-							return;
-						}
-						if (fechaNac.isAfter(LocalDate.now())) {
-							JOptionPane.showMessageDialog(AgregarBovino.this, "La fecha de nacimiento no puede ser futura.", "Validación", JOptionPane.WARNING_MESSAGE);
-							return;
-						}
+		// Nombre
+		gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+		formPanel.add(new JLabel("Nombre:"), gbc);
+		txtNombre = new JTextField(18);
+		txtNombre.putClientProperty("JTextField.placeholderText", "Ej. Lola");
+		gbc.gridx = 1; gbc.weightx = 1.0;
+		formPanel.add(txtNombre, gbc);
+		fila++;
 
-						if (bovinoAModificar != null) {
-							bovinoAModificar.setNombre(nombre);
-							bovinoAModificar.setRaza(raza);
-							bovinoAModificar.setFechaNac(fechaNac);
-							bovinoAModificar.setProcedencia(procedencia);
+		// Tipo
+		gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+		formPanel.add(new JLabel("Tipo:"), gbc);
+		cbxTipo = new JComboBox<String>(new DefaultComboBoxModel<String>(new String[] {"Vaca", "Toro", "Becerrito"}));
+		cbxTipo.setSelectedIndex(0);
+		cbxTipo.addItemListener(e -> actualizarCamposBecerrito());
+		gbc.gridx = 1; gbc.weightx = 1.0;
+		formPanel.add(cbxTipo, gbc);
+		fila++;
 
-							if (bovinoAModificar instanceof Becerrito) {
-								((Becerrito) bovinoAModificar).setNumero(txtNumero.getText().trim());
-							}
+		// Raza
+		gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+		formPanel.add(new JLabel("Raza:"), gbc);
+		txtRaza = new JTextField(18);
+		txtRaza.putClientProperty("JTextField.placeholderText", "Ej. Holstein, Brahman...");
+		gbc.gridx = 1; gbc.weightx = 1.0;
+		formPanel.add(txtRaza, gbc);
+		fila++;
 
-							String tipoSeleccionado = (String) cbxTipo.getSelectedItem();
+		// Procedencia
+		gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+		formPanel.add(new JLabel("Procedencia:"), gbc);
+		cbxProcedencia = new JComboBox<String>(new DefaultComboBoxModel<String>(new String[] {"Nacido en finca", "Comprado"}));
+		gbc.gridx = 1; gbc.weightx = 1.0;
+		formPanel.add(cbxProcedencia, gbc);
+		fila++;
 
-							if (bovinoAModificar instanceof Becerrito) {
-								if ("Vaca".equalsIgnoreCase(tipoSeleccionado)) {
-									if (!GestorBaseDatos.actualizarTipoBovino(bovinoAModificar.getId(), "VACA")) {
-										JOptionPane.showMessageDialog(AgregarBovino.this, "Error al cambiar el tipo en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
-										return;
-									}
-									Vaca nuevaVaca = new Vaca(bovinoAModificar.getId(), bovinoAModificar.getNombre(), bovinoAModificar.getUrlImagen(), bovinoAModificar.getFechaNac(), bovinoAModificar.getRaza(), bovinoAModificar.getProcedencia());
-									nuevaVaca.getMisMedicamentos().addAll(bovinoAModificar.getMisMedicamentos());
-									GestionFinca.getInstancia().getLasVacas().add(nuevaVaca);
-									GestionFinca.getInstancia().getLosBecerritos().remove(bovinoAModificar);
-									bovinoAModificar = nuevaVaca;
-
-								} else if ("Toro".equalsIgnoreCase(tipoSeleccionado)) {
-									if (!GestorBaseDatos.actualizarTipoBovino(bovinoAModificar.getId(), "TORO")) {
-										JOptionPane.showMessageDialog(AgregarBovino.this, "Error al cambiar el tipo en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
-										return;
-									}
-									Toro nuevoToro = new Toro(bovinoAModificar.getId(), bovinoAModificar.getNombre(), bovinoAModificar.getUrlImagen(), bovinoAModificar.getFechaNac(), bovinoAModificar.getRaza(), bovinoAModificar.getProcedencia());
-									nuevoToro.getMisMedicamentos().addAll(bovinoAModificar.getMisMedicamentos());
-									GestionFinca.getInstancia().getLosToros().add(nuevoToro);
-									GestionFinca.getInstancia().getLosBecerritos().remove(bovinoAModificar);
-									bovinoAModificar = nuevoToro;
-								}
-							}
-
-							if (!GestorBaseDatos.actualizarBovino(bovinoAModificar)) {
-								JOptionPane.showMessageDialog(AgregarBovino.this, "Error al actualizar los datos en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
-								return;
-							}
-
-							guardarImagenSiSeleccionada(bovinoAModificar);
-
-							JOptionPane.showMessageDialog(AgregarBovino.this, "Bovino Modificado Exitosamente", "Información", JOptionPane.INFORMATION_MESSAGE);
-							dispose();
-
-						} else {
-							int tipoIndex = cbxTipo.getSelectedIndex();
-							Bovino nuevoBovino = null;
-							String mensajeExito = "";
-							boolean guardado = false;
-
-							if (tipoIndex == 0) {
-								Vaca vaca = Vaca.registrarNueva(nombre, "", fechaNac, raza, procedencia);
-								guardado = GestionFinca.getInstancia().agregarVaca(vaca);
-								nuevoBovino = vaca;
-								mensajeExito = "Vaca Registrada";
-							} else if (tipoIndex == 1) {
-								Toro toro = new Toro(null, nombre, "", fechaNac, raza, procedencia);
-								guardado = GestionFinca.getInstancia().agregarToro(toro);
-								nuevoBovino = toro;
-								mensajeExito = "Toro Registrado";
-							} else if (tipoIndex == 2) {
-								Becerrito becerrito = new Becerrito(null, nombre, "", fechaNac, raza, procedencia);
-								becerrito.setNumero(txtNumero.getText().trim());
-								guardado = GestionFinca.getInstancia().agregarBecerrito(becerrito);
-								nuevoBovino = becerrito;
-								mensajeExito = "Becerrito Registrado";
-							}
-
-							if (!guardado || nuevoBovino == null) {
-								JOptionPane.showMessageDialog(AgregarBovino.this, "Error al guardar el bovino en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
-								return;
-							}
-
-							guardarImagenSiSeleccionada(nuevoBovino);
-							JOptionPane.showMessageDialog(AgregarBovino.this, mensajeExito, "Información", JOptionPane.INFORMATION_MESSAGE);
-							clear();
-						}
-					}
-				});
-				okButton.setActionCommand("OK");
-				buttonPane.add(okButton);
-				getRootPane().setDefaultButton(okButton);
-			}
-			{
-				JButton cancelButton = new JButton("Cancelar");
-				cancelButton.addActionListener(new ActionListener() {
-					@Override
-					public void actionPerformed(ActionEvent e) {
-						dispose();
-					}
-				});
-				cancelButton.setActionCommand("Cancel");
-				buttonPane.add(cancelButton);
-			}
-		}
-
-		lblContenedorImagen = new JLabel("Elija una imagen", SwingConstants.CENTER);
-		lblContenedorImagen.setBounds(561, 91, 172, 173);
-		contentPanel.add(lblContenedorImagen);
-
-		btnSeleccionar = new JButton("Buscar Imagen...");
-		btnSeleccionar.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				JFileChooser fileChooser = new JFileChooser();
-				FileNameExtensionFilter filtro = new FileNameExtensionFilter("Imágenes (JPG, PNG)", "jpg", "jpeg", "png");
-				fileChooser.setFileFilter(filtro);
-
-				int resultado = fileChooser.showOpenDialog(AgregarBovino.this);
-
-				if (resultado == JFileChooser.APPROVE_OPTION) {
-					archivoSeleccionado = fileChooser.getSelectedFile();
-
-					ImageIcon imagenIcono = new ImageIcon(archivoSeleccionado.getAbsolutePath());
-					java.awt.Image imagenEscalada = imagenIcono.getImage().getScaledInstance(172, 173, java.awt.Image.SCALE_SMOOTH);
-
-					lblContenedorImagen.setIcon(new ImageIcon(imagenEscalada));
-					lblContenedorImagen.setText("");
-				}
-			}
-		});
-		btnSeleccionar.setBounds(532, 35, 226, 23);
-		contentPanel.add(btnSeleccionar);
-
-		JLabel lblFechaDeEmbarazo = new JLabel("Fecha de Nacimiento");
-		lblFechaDeEmbarazo.setBounds(351, 182, 160, 20);
-		contentPanel.add(lblFechaDeEmbarazo);
-
+		// Fecha de Nacimiento
+		gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+		formPanel.add(new JLabel("Fecha de Nacimiento:"), gbc);
 		DatePickerSettings dateSettings = new DatePickerSettings();
 		dateSettings.setFormatForDatesCommonEra("dd/MM/yyyy");
-
 		dpFechaNac = new DatePicker(dateSettings);
 		dpFechaNac.setDateToToday();
-		dpFechaNac.setBounds(351, 252, 180, 26);
-		contentPanel.add(dpFechaNac);
+		gbc.gridx = 1; gbc.weightx = 1.0;
+		formPanel.add(dpFechaNac, gbc);
+		fila++;
 
-		JLabel lblRaza = new JLabel("Raza: ");
-		lblRaza.setBounds(51, 182, 69, 20);
-		contentPanel.add(lblRaza);
-
-		txtRaza = new JTextField();
-		txtRaza.setColumns(10);
-		txtRaza.setBounds(161, 179, 146, 26);
-		contentPanel.add(txtRaza);
-
-		JLabel lblProcedencia = new JLabel("Procedencia: ");
-		lblProcedencia.setBounds(51, 255, 105, 20);
-		contentPanel.add(lblProcedencia);
-
-		cbxProcedencia = new JComboBox<String>();
-		cbxProcedencia.setModel(new DefaultComboBoxModel<String>(new String[] {"Nacido en finca", "Comprado"}));
-		cbxProcedencia.setBounds(161, 252, 146, 26);
-		contentPanel.add(cbxProcedencia);
-
-		cbxTipo = new JComboBox<String>();
-		cbxTipo.addItemListener(new ItemListener() {
-			@Override
-			public void itemStateChanged(ItemEvent e) {
-				actualizarVisibilidadNumero();
-			}
-		});
-		cbxTipo.setModel(new DefaultComboBoxModel<String>(new String[] {"Vaca", "Toro", "Becerrito"}));
-		cbxTipo.setSelectedIndex(0);
-		cbxTipo.setBounds(161, 102, 146, 26);
-		contentPanel.add(cbxTipo);
-
-		JLabel lblTipo = new JLabel("Tipo");
-		lblTipo.setBounds(51, 105, 69, 20);
-		contentPanel.add(lblTipo);
-
-		lblNumero = new JLabel("Numero");
+		// Número (solo Becerrito)
+		lblNumero = new JLabel("Número / Arete:");
 		lblNumero.setVisible(false);
-		lblNumero.setBounds(351, 33, 146, 23);
-		contentPanel.add(lblNumero);
-
-		txtNumero = new JTextField();
-		txtNumero.setBounds(351, 102, 146, 26);
+		gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+		formPanel.add(lblNumero, gbc);
+		txtNumero = new JTextField(18);
+		txtNumero.putClientProperty("JTextField.placeholderText", "Opcional");
 		txtNumero.setVisible(false);
-		contentPanel.add(txtNumero);
-		txtNumero.setColumns(10);
+		gbc.gridx = 1; gbc.weightx = 1.0;
+		formPanel.add(txtNumero, gbc);
+		fila++;
+
+		// Género (solo Becerrito)
+		lblGenero = new JLabel("Género:");
+		lblGenero.setVisible(false);
+		gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+		formPanel.add(lblGenero, gbc);
+		cbxGenero = new JComboBox<String>(new DefaultComboBoxModel<String>(new String[] {"Hembra", "Macho"}));
+		cbxGenero.setVisible(false);
+		gbc.gridx = 1; gbc.weightx = 1.0;
+		formPanel.add(cbxGenero, gbc);
+
+		contentPanel.add(formPanel, BorderLayout.CENTER);
+
+		// --- COLUMNA DERECHA: Vista previa de imagen ---
+		JPanel panelFoto = new JPanel(new BorderLayout(0, 10));
+		panelFoto.setPreferredSize(new Dimension(230, 260));
+		panelFoto.setBorder(BorderFactory.createTitledBorder("Fotografía"));
+
+		lblContenedorImagen = new JLabel("Sin imagen seleccionada", SwingConstants.CENTER);
+		lblContenedorImagen.setPreferredSize(new Dimension(200, 200));
+		panelFoto.add(lblContenedorImagen, BorderLayout.CENTER);
+
+		btnSeleccionar = EstilosUI.crearBotonSecundario("Buscar Imagen...");
+		btnSeleccionar.addActionListener(e -> seleccionarImagen());
+		JPanel panelBtnFoto = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 4));
+		panelBtnFoto.add(btnSeleccionar);
+		panelFoto.add(panelBtnFoto, BorderLayout.SOUTH);
+
+		contentPanel.add(panelFoto, BorderLayout.EAST);
+
+		// --- BARRA INFERIOR: Botones ---
+		JPanel buttonPane = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+		buttonPane.setBorder(new EmptyBorder(0, 16, 8, 16));
+		getContentPane().add(buttonPane, BorderLayout.SOUTH);
+
+		JButton okButton = EstilosUI.crearBotonPrimario("Guardar");
+		okButton.addActionListener(e -> guardarBovino());
+		buttonPane.add(okButton);
+		getRootPane().setDefaultButton(okButton);
+
+		JButton cancelButton = EstilosUI.crearBotonSecundario("Cancelar");
+		cancelButton.addActionListener(e -> dispose());
+		buttonPane.add(cancelButton);
 	}
 
 	public AgregarBovino(Bovino bovino) {
@@ -298,10 +199,134 @@ public class AgregarBovino extends JDialog {
 		cargarDatosParaEdicion(bovino);
 	}
 
-	private void actualizarVisibilidadNumero() {
+	private void seleccionarImagen() {
+		JFileChooser fileChooser = new JFileChooser();
+		FileNameExtensionFilter filtro = new FileNameExtensionFilter("Imágenes (JPG, PNG)", "jpg", "jpeg", "png");
+		fileChooser.setFileFilter(filtro);
+
+		int resultado = fileChooser.showOpenDialog(this);
+		if (resultado == JFileChooser.APPROVE_OPTION) {
+			archivoSeleccionado = fileChooser.getSelectedFile();
+			ImageIcon icono = EstilosUI.escalarImagenProporcional(archivoSeleccionado.toPath(), 196, 196);
+			if (icono != null) {
+				lblContenedorImagen.setIcon(icono);
+				lblContenedorImagen.setText("");
+			}
+		}
+	}
+
+	private void guardarBovino() {
+		String nombre = txtNombre.getText().trim();
+		String raza = txtRaza.getText().trim();
+		LocalDate fechaNac = dpFechaNac.getDate();
+		String procedencia = (String) cbxProcedencia.getSelectedItem();
+
+		if (nombre.isEmpty()) {
+			JOptionPane.showMessageDialog(this, "Debe ingresar el nombre del bovino.", "Validación", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		if (fechaNac == null) {
+			JOptionPane.showMessageDialog(this, "Debe seleccionar una fecha de nacimiento válida.", "Validación", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+		if (fechaNac.isAfter(LocalDate.now())) {
+			JOptionPane.showMessageDialog(this, "La fecha de nacimiento no puede ser futura.", "Validación", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
+
+		if (bovinoAModificar != null) {
+			bovinoAModificar.setNombre(nombre);
+			bovinoAModificar.setRaza(raza);
+			bovinoAModificar.setFechaNac(fechaNac);
+			bovinoAModificar.setProcedencia(procedencia);
+
+			if (bovinoAModificar instanceof Becerrito) {
+				Becerrito bec = (Becerrito) bovinoAModificar;
+				bec.setNumero(txtNumero.getText().trim());
+				bec.setGenero((String) cbxGenero.getSelectedItem());
+			}
+
+			String tipoSeleccionado = (String) cbxTipo.getSelectedItem();
+
+			if (bovinoAModificar instanceof Becerrito) {
+				if ("Vaca".equalsIgnoreCase(tipoSeleccionado)) {
+					if (!GestorBaseDatos.actualizarTipoBovino(bovinoAModificar.getId(), "VACA")) {
+						JOptionPane.showMessageDialog(this, "Error al cambiar el tipo en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
+						return;
+					}
+					Vaca nuevaVaca = new Vaca(bovinoAModificar.getId(), bovinoAModificar.getNombre(), bovinoAModificar.getUrlImagen(), bovinoAModificar.getFechaNac(), bovinoAModificar.getRaza(), bovinoAModificar.getProcedencia());
+					nuevaVaca.getMisMedicamentos().addAll(bovinoAModificar.getMisMedicamentos());
+					GestionFinca.getInstancia().getLasVacas().add(nuevaVaca);
+					GestionFinca.getInstancia().getLosBecerritos().remove(bovinoAModificar);
+					bovinoAModificar = nuevaVaca;
+
+				} else if ("Toro".equalsIgnoreCase(tipoSeleccionado)) {
+					if (!GestorBaseDatos.actualizarTipoBovino(bovinoAModificar.getId(), "TORO")) {
+						JOptionPane.showMessageDialog(this, "Error al cambiar el tipo en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
+						return;
+					}
+					Toro nuevoToro = new Toro(bovinoAModificar.getId(), bovinoAModificar.getNombre(), bovinoAModificar.getUrlImagen(), bovinoAModificar.getFechaNac(), bovinoAModificar.getRaza(), bovinoAModificar.getProcedencia());
+					nuevoToro.getMisMedicamentos().addAll(bovinoAModificar.getMisMedicamentos());
+					GestionFinca.getInstancia().getLosToros().add(nuevoToro);
+					GestionFinca.getInstancia().getLosBecerritos().remove(bovinoAModificar);
+					bovinoAModificar = nuevoToro;
+				}
+			}
+
+			if (!GestorBaseDatos.actualizarBovino(bovinoAModificar)) {
+				JOptionPane.showMessageDialog(this, "Error al actualizar los datos en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
+				return;
+			}
+
+			guardarImagenSiSeleccionada(bovinoAModificar);
+
+			JOptionPane.showMessageDialog(this, "Bovino modificado exitosamente.", "Información", JOptionPane.INFORMATION_MESSAGE);
+			dispose();
+
+		} else {
+			int tipoIndex = cbxTipo.getSelectedIndex();
+			Bovino nuevoBovino = null;
+			String mensajeExito = "";
+			boolean guardado = false;
+
+			if (tipoIndex == 0) {
+				Vaca vaca = Vaca.registrarNueva(nombre, "", fechaNac, raza, procedencia);
+				guardado = GestionFinca.getInstancia().agregarVaca(vaca);
+				nuevoBovino = vaca;
+				mensajeExito = "Vaca registrada correctamente.";
+			} else if (tipoIndex == 1) {
+				Toro toro = new Toro(null, nombre, "", fechaNac, raza, procedencia);
+				guardado = GestionFinca.getInstancia().agregarToro(toro);
+				nuevoBovino = toro;
+				mensajeExito = "Toro registrado correctamente.";
+			} else if (tipoIndex == 2) {
+				Becerrito becerrito = new Becerrito(null, nombre, "", fechaNac, raza, procedencia);
+				becerrito.setNumero(txtNumero.getText().trim());
+				becerrito.setGenero((String) cbxGenero.getSelectedItem());
+				guardado = GestionFinca.getInstancia().agregarBecerrito(becerrito);
+				nuevoBovino = becerrito;
+				mensajeExito = "Becerrito registrado correctamente.";
+			}
+
+			if (!guardado || nuevoBovino == null) {
+				JOptionPane.showMessageDialog(this, "Error al guardar el bovino en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
+				return;
+			}
+
+			guardarImagenSiSeleccionada(nuevoBovino);
+			JOptionPane.showMessageDialog(this, mensajeExito, "Información", JOptionPane.INFORMATION_MESSAGE);
+			clear();
+		}
+	}
+
+	private void actualizarCamposBecerrito() {
 		boolean esBecerrito = cbxTipo.getSelectedIndex() == 2;
 		if (lblNumero != null) lblNumero.setVisible(esBecerrito);
 		if (txtNumero != null) txtNumero.setVisible(esBecerrito);
+		if (lblGenero != null) lblGenero.setVisible(esBecerrito);
+		if (cbxGenero != null) cbxGenero.setVisible(esBecerrito);
+		revalidate();
+		repaint();
 	}
 
 	private void guardarImagenSiSeleccionada(Bovino bovino) {
@@ -309,16 +334,13 @@ public class AgregarBovino extends JDialog {
 			return;
 		}
 		try {
-			Path carpetaDestino = Paths.get("src", "images");
-			if (!Files.exists(carpetaDestino)) {
-				Files.createDirectories(carpetaDestino);
-			}
+			Path carpetaDestino = ConfiguracionApp.getDirectorioImagenes();
+			Files.createDirectories(carpetaDestino);
 
 			String nombreOriginal = archivoSeleccionado.getName();
 			int punto = nombreOriginal.lastIndexOf('.');
 			String extension = (punto >= 0) ? nombreOriginal.substring(punto).toLowerCase() : ".jpg";
 
-			// Eliminar fotos anteriores del mismo bovino con otra extensión
 			String[] extensiones = {".jpg", ".jpeg", ".png"};
 			for (String ext : extensiones) {
 				Path previo = carpetaDestino.resolve("img_" + bovino.getId() + ext);
@@ -332,9 +354,8 @@ public class AgregarBovino extends JDialog {
 
 			Files.copy(archivoSeleccionado.toPath(), archivoDestino, StandardCopyOption.REPLACE_EXISTING);
 
-			String rutaNormalizada = "src/images/" + nuevoNombre;
-			bovino.setUrlImagen(rutaNormalizada);
-			GestorBaseDatos.actualizarUrlImagen(bovino.getId(), rutaNormalizada);
+			bovino.setUrlImagen(nuevoNombre);
+			GestorBaseDatos.actualizarUrlImagen(bovino.getId(), nuevoNombre);
 		} catch (IOException ex) {
 			JOptionPane.showMessageDialog(this, "El bovino se guardó, pero hubo un error al copiar la imagen: " + ex.getMessage(), "Aviso", JOptionPane.WARNING_MESSAGE);
 		}
@@ -358,24 +379,19 @@ public class AgregarBovino extends JDialog {
 		} else if (bovino instanceof Becerrito) {
 			cbxTipo.setSelectedIndex(2);
 			cbxTipo.setEnabled(true);
-			String num = ((Becerrito) bovino).getNumero();
-			txtNumero.setText(num != null ? num : "");
-		}
-		actualizarVisibilidadNumero();
-
-		if (bovino.getUrlImagen() != null && !bovino.getUrlImagen().isEmpty()) {
-			try {
-				String rutaLimpia = bovino.getUrlImagen().replace("\\", "/");
-				Path pathImg = Paths.get(rutaLimpia);
-				if (Files.exists(pathImg)) {
-					ImageIcon imagenIcono = new ImageIcon(pathImg.toAbsolutePath().toString());
-					java.awt.Image imagenEscalada = imagenIcono.getImage().getScaledInstance(172, 173, java.awt.Image.SCALE_SMOOTH);
-					lblContenedorImagen.setIcon(new ImageIcon(imagenEscalada));
-					lblContenedorImagen.setText("");
-				}
-			} catch (Exception e) {
-				System.err.println("No se pudo cargar la imagen previa: " + e.getMessage());
+			Becerrito bec = (Becerrito) bovino;
+			txtNumero.setText(bec.getNumero() != null ? bec.getNumero() : "");
+			if (bec.getGenero() != null) {
+				cbxGenero.setSelectedItem(bec.getGenero());
 			}
+		}
+		actualizarCamposBecerrito();
+
+		Path rutaImg = ConfiguracionApp.resolverRutaImagen(bovino);
+		ImageIcon icono = EstilosUI.escalarImagenProporcional(rutaImg, 196, 196);
+		if (icono != null) {
+			lblContenedorImagen.setIcon(icono);
+			lblContenedorImagen.setText("");
 		}
 	}
 
@@ -384,7 +400,7 @@ public class AgregarBovino extends JDialog {
 		dpFechaNac.setDateToToday();
 		txtRaza.setText("");
 		txtNumero.setText("");
-		lblContenedorImagen.setText("Elija una imagen");
+		lblContenedorImagen.setText("Sin imagen seleccionada");
 		lblContenedorImagen.setIcon(null);
 		archivoSeleccionado = null;
 	}

@@ -1,9 +1,11 @@
 package visual;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.time.LocalDate;
 
 import javax.swing.JButton;
@@ -27,7 +29,6 @@ import logica.Vaca;
 public class FinalizarParto extends JDialog {
 
     private static final long serialVersionUID = 1L;
-    private final JPanel contentPanel = new JPanel();
     private JComboBox<ItemVaca> cbxVacasEmbarazadas;
     private JComboBox<ItemToro> cbxToros;
     private DatePicker dpFechaParto;
@@ -58,118 +59,116 @@ public class FinalizarParto extends JDialog {
 
     public FinalizarParto() {
         setTitle("Registrar Parto y Nuevo Becerro");
-        setBounds(100, 100, 450, 320);
+        setMinimumSize(new Dimension(460, 320));
+        setSize(490, 340);
+        setResizable(true);
         setLocationRelativeTo(null);
-        getContentPane().setLayout(new BorderLayout());
-        contentPanel.setBorder(new EmptyBorder(5, 5, 5, 5));
+        getContentPane().setLayout(new BorderLayout(0, 10));
+
+        JPanel contentPanel = new JPanel(new GridBagLayout());
+        contentPanel.setBorder(new EmptyBorder(18, 22, 10, 22));
         getContentPane().add(contentPanel, BorderLayout.CENTER);
-        contentPanel.setLayout(null);
 
-        JLabel lblVaca = new JLabel("Vaca Madre:");
-        lblVaca.setBounds(30, 20, 120, 20);
-        contentPanel.add(lblVaca);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(7, 4, 7, 10);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
 
+        int fila = 0;
+
+        gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+        contentPanel.add(new JLabel("Vaca Madre:"), gbc);
         cbxVacasEmbarazadas = new JComboBox<ItemVaca>();
-        cbxVacasEmbarazadas.setBounds(160, 20, 220, 24);
         cargarVacasEmbarazadas();
-        contentPanel.add(cbxVacasEmbarazadas);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        contentPanel.add(cbxVacasEmbarazadas, gbc);
+        fila++;
 
-        JLabel lblToro = new JLabel("Toro Padre:");
-        lblToro.setBounds(30, 60, 120, 20);
-        contentPanel.add(lblToro);
-
+        gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+        contentPanel.add(new JLabel("Toro Padre:"), gbc);
         cbxToros = new JComboBox<ItemToro>();
-        cbxToros.setBounds(160, 60, 220, 24);
         cargarToros();
-        contentPanel.add(cbxToros);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        contentPanel.add(cbxToros, gbc);
+        fila++;
 
-        JLabel lblFecha = new JLabel("Fecha de Parto:");
-        lblFecha.setBounds(30, 100, 120, 20);
-        contentPanel.add(lblFecha);
-
+        gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+        contentPanel.add(new JLabel("Fecha de Parto:"), gbc);
         DatePickerSettings dateSettings = new DatePickerSettings();
         dateSettings.setFormatForDatesCommonEra("dd/MM/yyyy");
         dpFechaParto = new DatePicker(dateSettings);
         dpFechaParto.setDateToToday();
-        dpFechaParto.setBounds(160, 100, 220, 26);
-        contentPanel.add(dpFechaParto);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        contentPanel.add(dpFechaParto, gbc);
+        fila++;
 
-        JLabel lblNombreBecerro = new JLabel("Nombre Becerro:");
-        lblNombreBecerro.setBounds(30, 140, 120, 20);
-        contentPanel.add(lblNombreBecerro);
+        gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+        contentPanel.add(new JLabel("Nombre Becerro:"), gbc);
+        txtNombreBecerro = new JTextField(18);
+        txtNombreBecerro.putClientProperty("JTextField.placeholderText", "Nombre del recién nacido");
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        contentPanel.add(txtNombreBecerro, gbc);
+        fila++;
 
-        txtNombreBecerro = new JTextField();
-        txtNombreBecerro.setBounds(160, 140, 220, 26);
-        contentPanel.add(txtNombreBecerro);
+        gbc.gridx = 0; gbc.gridy = fila; gbc.weightx = 0;
+        contentPanel.add(new JLabel("Raza Becerro:"), gbc);
+        txtRazaBecerro = new JTextField(18);
+        txtRazaBecerro.putClientProperty("JTextField.placeholderText", "Ej. Holstein, Cruce...");
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        contentPanel.add(txtRazaBecerro, gbc);
 
-        JLabel lblRazaBecerro = new JLabel("Raza Becerro:");
-        lblRazaBecerro.setBounds(30, 180, 120, 20);
-        contentPanel.add(lblRazaBecerro);
-
-        txtRazaBecerro = new JTextField();
-        txtRazaBecerro.setBounds(160, 180, 220, 26);
-        contentPanel.add(txtRazaBecerro);
-
-        JPanel buttonPane = new JPanel();
-        buttonPane.setLayout(new FlowLayout(FlowLayout.RIGHT));
+        JPanel buttonPane = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        buttonPane.setBorder(new EmptyBorder(0, 16, 8, 16));
         getContentPane().add(buttonPane, BorderLayout.SOUTH);
 
-        JButton okButton = new JButton("Registrar Nacimiento");
-        okButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                ItemVaca itemVaca = (ItemVaca) cbxVacasEmbarazadas.getSelectedItem();
-                if (itemVaca == null) {
-                    JOptionPane.showMessageDialog(FinalizarParto.this, "No hay vacas embarazadas para registrar parto.", "Error", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
+        JButton okButton = EstilosUI.crearBotonPrimario("Registrar Nacimiento");
+        okButton.addActionListener(e -> {
+            ItemVaca itemVaca = (ItemVaca) cbxVacasEmbarazadas.getSelectedItem();
+            if (itemVaca == null) {
+                JOptionPane.showMessageDialog(FinalizarParto.this, "No hay vacas embarazadas para registrar parto.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
 
-                LocalDate fechaNacimiento = dpFechaParto.getDate();
-                if (fechaNacimiento == null) {
-                    JOptionPane.showMessageDialog(FinalizarParto.this, "Debe seleccionar una fecha de parto válida.", "Validación", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
-                if (fechaNacimiento.isAfter(LocalDate.now())) {
-                    JOptionPane.showMessageDialog(FinalizarParto.this, "La fecha de parto no puede ser futura.", "Validación", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
+            LocalDate fechaNacimiento = dpFechaParto.getDate();
+            if (fechaNacimiento == null) {
+                JOptionPane.showMessageDialog(FinalizarParto.this, "Debe seleccionar una fecha de parto válida.", "Validación", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (fechaNacimiento.isAfter(LocalDate.now())) {
+                JOptionPane.showMessageDialog(FinalizarParto.this, "La fecha de parto no puede ser futura.", "Validación", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
 
-                Vaca vacaMadre = itemVaca.vaca;
-                Embarazo embarazo = vacaMadre.getUltimoEmbarazo();
-                if (embarazo != null && embarazo.getFechaEmbarazo() != null && fechaNacimiento.isBefore(embarazo.getFechaEmbarazo())) {
-                    JOptionPane.showMessageDialog(FinalizarParto.this, "La fecha de parto no puede ser anterior a la fecha de monta (" + embarazo.getFechaEmbarazo() + ").", "Validación", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
+            Vaca vacaMadre = itemVaca.vaca;
+            Embarazo embarazo = vacaMadre.getUltimoEmbarazo();
+            if (embarazo != null && embarazo.getFechaEmbarazo() != null && fechaNacimiento.isBefore(embarazo.getFechaEmbarazo())) {
+                JOptionPane.showMessageDialog(FinalizarParto.this, "La fecha de parto no puede ser anterior a la fecha de monta (" + embarazo.getFechaEmbarazo() + ").", "Validación", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
 
-                String nombreBecerro = txtNombreBecerro.getText().trim();
-                String razaBecerro = txtRazaBecerro.getText().trim();
-                if (nombreBecerro.isEmpty()) {
-                    JOptionPane.showMessageDialog(FinalizarParto.this, "Debe ingresar el nombre del becerro.", "Validación", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
+            String nombreBecerro = txtNombreBecerro.getText().trim();
+            String razaBecerro = txtRazaBecerro.getText().trim();
+            if (nombreBecerro.isEmpty()) {
+                JOptionPane.showMessageDialog(FinalizarParto.this, "Debe ingresar el nombre del becerro.", "Validación", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
 
-                ItemToro itemToro = (ItemToro) cbxToros.getSelectedItem();
-                Toro toroPadre = (itemToro != null) ? itemToro.toro : null;
+            ItemToro itemToro = (ItemToro) cbxToros.getSelectedItem();
+            Toro toroPadre = (itemToro != null) ? itemToro.toro : null;
 
-                Becerrito nuevoBecerro = GestionFinca.getInstancia().registrarParto(vacaMadre, toroPadre, fechaNacimiento, nombreBecerro, razaBecerro);
-                if (nuevoBecerro != null) {
-                    JOptionPane.showMessageDialog(FinalizarParto.this, "¡Nacimiento registrado con éxito!", "Información", JOptionPane.INFORMATION_MESSAGE);
-                    dispose();
-                } else {
-                    JOptionPane.showMessageDialog(FinalizarParto.this, "Error al registrar el parto en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
-                }
+            Becerrito nuevoBecerro = GestionFinca.getInstancia().registrarParto(vacaMadre, toroPadre, fechaNacimiento, nombreBecerro, razaBecerro);
+            if (nuevoBecerro != null) {
+                JOptionPane.showMessageDialog(FinalizarParto.this, "¡Nacimiento registrado con éxito!", "Información", JOptionPane.INFORMATION_MESSAGE);
+                dispose();
+            } else {
+                JOptionPane.showMessageDialog(FinalizarParto.this, "Error al registrar el parto en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
             }
         });
-        okButton.setActionCommand("OK");
         buttonPane.add(okButton);
         getRootPane().setDefaultButton(okButton);
 
-        JButton cancelButton = new JButton("Cancelar");
-        cancelButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                dispose();
-            }
-        });
-        cancelButton.setActionCommand("Cancel");
+        JButton cancelButton = EstilosUI.crearBotonSecundario("Cancelar");
+        cancelButton.addActionListener(e -> dispose());
         buttonPane.add(cancelButton);
     }
 

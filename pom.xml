@@ -33,6 +33,12 @@
 			<artifactId>LGoodDatePicker</artifactId>
 			<version>11.2.1</version>
 		</dependency>
+
+		<dependency>
+			<groupId>com.formdev</groupId>
+			<artifactId>flatlaf</artifactId>
+			<version>3.5.4</version>
+		</dependency>
 	</dependencies>
 	<build>
 		<sourceDirectory>LaFinca/src</sourceDirectory>

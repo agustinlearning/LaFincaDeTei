@@ -123,6 +123,14 @@ public class PruebasFase2 {
         check("I11: Medicamento eliminado también del historial en memoria",
                 vTestMed.getMisMedicamentos().stream().noneMatch(m -> med.getId().equals(m.getId())));
 
+        // --- Fase 3: schema_version y copia de seguridad ---
+        check("F3: schema_version actualizado a v3", GestorBaseDatos.getSchemaVersion() == 3);
+        Path dirTempHome = Files.createTempDirectory("finca_home_test_");
+        System.setProperty("lafinca.home", dirTempHome.toAbsolutePath().toString());
+        logica.ConfiguracionApp.resetDirectorioBase();
+        Path backupCreado = GestorBaseDatos.crearCopiaSeguridad();
+        check("F3: Copia de seguridad creada correctamente", backupCreado != null && Files.isRegularFile(backupCreado));
+
         // --- C7: Si falla BD, no se agrega objeto con ID nulo a memoria ---
         int vacasAntes = fincaRec2.getLasVacas().size();
         GestorBaseDatos.setDatabaseUrl("jdbc:sqlite:/ruta/inexistente/no_existe/finca.db");

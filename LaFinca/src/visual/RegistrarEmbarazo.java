@@ -1,10 +1,14 @@
 package visual;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -24,9 +28,10 @@ import logica.Vaca;
 public class RegistrarEmbarazo extends JDialog {
 
     private static final long serialVersionUID = 1L;
-    private final JPanel contentPanel = new JPanel();
+    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private JComboBox<ItemVaca> cbxVacas;
     private DatePicker dpFechaEmbarazo;
+    private JLabel lblFechaEstimada;
 
     private static class ItemVaca {
         final Vaca vaca;
@@ -41,76 +46,93 @@ public class RegistrarEmbarazo extends JDialog {
 
     public RegistrarEmbarazo() {
         setTitle("Registrar Nuevo Embarazo");
-        setBounds(100, 100, 420, 220);
+        setMinimumSize(new Dimension(440, 240));
+        setSize(460, 250);
+        setResizable(true);
         setLocationRelativeTo(null);
-        getContentPane().setLayout(new BorderLayout());
-        contentPanel.setBorder(new EmptyBorder(5, 5, 5, 5));
+        getContentPane().setLayout(new BorderLayout(0, 10));
+
+        JPanel contentPanel = new JPanel(new GridBagLayout());
+        contentPanel.setBorder(new EmptyBorder(18, 22, 10, 22));
         getContentPane().add(contentPanel, BorderLayout.CENTER);
-        contentPanel.setLayout(null);
 
-        JLabel lblVaca = new JLabel("Seleccionar Vaca:");
-        lblVaca.setBounds(25, 30, 130, 20);
-        contentPanel.add(lblVaca);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(7, 4, 7, 10);
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
 
+        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0;
+        contentPanel.add(new JLabel("Seleccionar Vaca:"), gbc);
         cbxVacas = new JComboBox<ItemVaca>();
-        cbxVacas.setBounds(160, 30, 210, 24);
         cargarVacasDisponibles();
-        contentPanel.add(cbxVacas);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        contentPanel.add(cbxVacas, gbc);
 
-        JLabel lblFecha = new JLabel("Fecha de Monta:");
-        lblFecha.setBounds(25, 75, 130, 20);
-        contentPanel.add(lblFecha);
-
+        gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0;
+        contentPanel.add(new JLabel("Fecha de Monta:"), gbc);
         DatePickerSettings dateSettings = new DatePickerSettings();
         dateSettings.setFormatForDatesCommonEra("dd/MM/yyyy");
         dpFechaEmbarazo = new DatePicker(dateSettings);
         dpFechaEmbarazo.setDateToToday();
-        dpFechaEmbarazo.setBounds(160, 75, 210, 26);
-        contentPanel.add(dpFechaEmbarazo);
+        dpFechaEmbarazo.addDateChangeListener(e -> actualizarFechaEstimada());
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        contentPanel.add(dpFechaEmbarazo, gbc);
 
-        JPanel buttonPane = new JPanel();
-        buttonPane.setLayout(new FlowLayout(FlowLayout.RIGHT));
+        gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0;
+        contentPanel.add(new JLabel("Parto Estimado:"), gbc);
+        lblFechaEstimada = new JLabel();
+        lblFechaEstimada.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblFechaEstimada.setForeground(EstilosUI.VERDE_PRIMARIO);
+        gbc.gridx = 1; gbc.weightx = 1.0;
+        contentPanel.add(lblFechaEstimada, gbc);
+
+        actualizarFechaEstimada();
+
+        JPanel buttonPane = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        buttonPane.setBorder(new EmptyBorder(0, 16, 8, 16));
         getContentPane().add(buttonPane, BorderLayout.SOUTH);
 
-        JButton okButton = new JButton("Guardar");
-        okButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                ItemVaca item = (ItemVaca) cbxVacas.getSelectedItem();
-                if (item == null) {
-                    JOptionPane.showMessageDialog(RegistrarEmbarazo.this, "Debe seleccionar una vaca. Si no hay, todas están preñadas.", "Advertencia", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
+        JButton okButton = EstilosUI.crearBotonPrimario("Guardar");
+        okButton.addActionListener(e -> {
+            ItemVaca item = (ItemVaca) cbxVacas.getSelectedItem();
+            if (item == null) {
+                JOptionPane.showMessageDialog(RegistrarEmbarazo.this, "Debe seleccionar una vaca. Si no hay, todas están preñadas.", "Advertencia", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
 
-                LocalDate fechaEmbarazo = dpFechaEmbarazo.getDate();
-                if (fechaEmbarazo == null) {
-                    JOptionPane.showMessageDialog(RegistrarEmbarazo.this, "Debe seleccionar una fecha de monta válida.", "Validación", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
-                if (fechaEmbarazo.isAfter(LocalDate.now())) {
-                    JOptionPane.showMessageDialog(RegistrarEmbarazo.this, "La fecha de monta no puede ser futura.", "Validación", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
+            LocalDate fechaEmbarazo = dpFechaEmbarazo.getDate();
+            if (fechaEmbarazo == null) {
+                JOptionPane.showMessageDialog(RegistrarEmbarazo.this, "Debe seleccionar una fecha de monta válida.", "Validación", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (fechaEmbarazo.isAfter(LocalDate.now())) {
+                JOptionPane.showMessageDialog(RegistrarEmbarazo.this, "La fecha de monta no puede ser futura.", "Validación", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
 
-                if (GestionFinca.getInstancia().registrarEmbarazo(item.vaca, fechaEmbarazo)) {
-                    JOptionPane.showMessageDialog(RegistrarEmbarazo.this, "Embarazo registrado exitosamente", "Información", JOptionPane.INFORMATION_MESSAGE);
-                    dispose();
-                } else {
-                    JOptionPane.showMessageDialog(RegistrarEmbarazo.this, "Error al guardar el embarazo en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
-                }
+            if (GestionFinca.getInstancia().registrarEmbarazo(item.vaca, fechaEmbarazo)) {
+                JOptionPane.showMessageDialog(RegistrarEmbarazo.this, "Embarazo registrado exitosamente.", "Información", JOptionPane.INFORMATION_MESSAGE);
+                dispose();
+            } else {
+                JOptionPane.showMessageDialog(RegistrarEmbarazo.this, "Error al guardar el embarazo en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
             }
         });
-        okButton.setActionCommand("OK");
         buttonPane.add(okButton);
         getRootPane().setDefaultButton(okButton);
 
-        JButton cancelButton = new JButton("Cancelar");
-        cancelButton.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                dispose();
-            }
-        });
-        cancelButton.setActionCommand("Cancel");
+        JButton cancelButton = EstilosUI.crearBotonSecundario("Cancelar");
+        cancelButton.addActionListener(e -> dispose());
         buttonPane.add(cancelButton);
+    }
+
+    private void actualizarFechaEstimada() {
+        LocalDate fecha = dpFechaEmbarazo.getDate();
+        if (fecha != null) {
+            LocalDate estimada = fecha.plusDays(283);
+            lblFechaEstimada.setText(estimada.format(FMT) + " (283 días)");
+        } else {
+            lblFechaEstimada.setText("—");
+        }
     }
 
     private void cargarVacasDisponibles() {

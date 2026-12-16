@@ -1,11 +1,8 @@
 package visual;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -13,6 +10,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.ListSelectionModel;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
@@ -21,7 +19,7 @@ import logica.Medicamento;
 
 public class ListarMedicamentos extends JDialog {
 
-    private final JPanel contentPanel = new JPanel();
+    private static final long serialVersionUID = 1L;
     private JTable table;
     private DefaultTableModel model;
     private JButton btnEliminar;
@@ -29,28 +27,31 @@ public class ListarMedicamentos extends JDialog {
 
     public ListarMedicamentos() {
         setTitle("Catálogo Global de Medicamentos");
-        setBounds(100, 100, 500, 350);
+        setMinimumSize(new Dimension(520, 360));
+        setSize(580, 400);
+        setResizable(true);
         setLocationRelativeTo(null);
-        getContentPane().setLayout(new BorderLayout());
-        contentPanel.setBorder(new EmptyBorder(5, 5, 5, 5));
+        getContentPane().setLayout(new BorderLayout(0, 10));
+
+        JPanel contentPanel = new JPanel(new BorderLayout(0, 0));
+        contentPanel.setBorder(new EmptyBorder(14, 16, 6, 16));
         getContentPane().add(contentPanel, BorderLayout.CENTER);
-        contentPanel.setLayout(new BorderLayout(0, 0));
-        
-        JScrollPane scrollPane = new JScrollPane();
-        contentPanel.add(scrollPane, BorderLayout.CENTER);
-        
+
         String[] headers = {"ID", "Nombre", "Dosis"};
         model = new DefaultTableModel(headers, 0) {
+            private static final long serialVersionUID = 1L;
+
             @Override
             public boolean isCellEditable(int row, int column) {
-                return false; 
+                return false;
             }
         };
-        
+
         table = new JTable(model);
         table.setRowHeight(30);
-        table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
-        
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.getTableHeader().setReorderingAllowed(false);
+
         table.getSelectionModel().addListSelectionListener(e -> {
             if (e.getValueIsAdjusting()) {
                 return;
@@ -73,50 +74,53 @@ public class ListarMedicamentos extends JDialog {
                 btnEliminar.setEnabled(selected != null);
             }
         });
-        scrollPane.setViewportView(table);
-        
-        loadMedicamentos(); // Carga la tabla al abrir la ventana
-        
-        JPanel buttonPane = new JPanel();
-        buttonPane.setLayout(new FlowLayout(FlowLayout.RIGHT));
+        contentPanel.add(new JScrollPane(table), BorderLayout.CENTER);
+
+        loadMedicamentos();
+
+        JPanel buttonPane = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 10));
+        buttonPane.setBorder(new EmptyBorder(0, 16, 8, 16));
         getContentPane().add(buttonPane, BorderLayout.SOUTH);
-        
-        btnEliminar = new JButton("Eliminar Seleccionado");
+
+        JButton btnNuevo = EstilosUI.crearBotonPrimario("+ Agregar");
+        btnNuevo.addActionListener(e -> {
+            AgregarMedicamento ventana = new AgregarMedicamento();
+            ventana.setModal(true);
+            ventana.setVisible(true);
+            loadMedicamentos();
+        });
+        buttonPane.add(btnNuevo);
+
+        btnEliminar = EstilosUI.crearBotonPeligro("Eliminar Seleccionado");
         btnEliminar.setEnabled(false);
-        btnEliminar.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                if (selected != null) {
-                    int confirm = JOptionPane.showConfirmDialog(ListarMedicamentos.this, 
-                        "¿Seguro que deseas eliminar '" + selected.getNombre() + "' del catálogo global?\nTambién se quitará del historial de los animales que lo tengan asignado.", 
+        btnEliminar.addActionListener(e -> {
+            if (selected != null) {
+                int confirm = JOptionPane.showConfirmDialog(ListarMedicamentos.this,
+                        "¿Seguro que deseas eliminar '" + selected.getNombre() + "' del catálogo global?\nTambién se quitará del historial de los animales que lo tengan asignado.",
                         "Confirmar Eliminación", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-                        
-                    if (confirm == JOptionPane.YES_OPTION) {
-                        if (!GestionFinca.getInstancia().eliminarMedicamentoCatalogo(selected)) {
-                            JOptionPane.showMessageDialog(ListarMedicamentos.this, "Error al eliminar el medicamento de la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
-                            return;
-                        }
-                        btnEliminar.setEnabled(false);
-                        selected = null;
-                        loadMedicamentos(); // Recarga la tabla para que desaparezca
+
+                if (confirm == JOptionPane.YES_OPTION) {
+                    if (!GestionFinca.getInstancia().eliminarMedicamentoCatalogo(selected)) {
+                        JOptionPane.showMessageDialog(ListarMedicamentos.this, "Error al eliminar el medicamento de la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
+                        return;
                     }
+                    btnEliminar.setEnabled(false);
+                    selected = null;
+                    loadMedicamentos();
                 }
             }
         });
         buttonPane.add(btnEliminar);
-        
-        JButton closeButton = new JButton("Cerrar");
+
+        JButton closeButton = EstilosUI.crearBotonSecundario("Cerrar");
         closeButton.addActionListener(e -> dispose());
         buttonPane.add(closeButton);
     }
 
     private void loadMedicamentos() {
-        model.setRowCount(0); // Limpia la tabla
+        model.setRowCount(0);
         for (Medicamento med : GestionFinca.getInstancia().getCatalogoMedicamentos()) {
-            Object[] row = new Object[3];
-            row[0] = med.getId();
-            row[1] = med.getNombre();
-            row[2] = med.getDosis();
-            model.addRow(row);
+            model.addRow(new Object[] { med.getId(), med.getNombre(), med.getDosis() });
         }
     }
 }

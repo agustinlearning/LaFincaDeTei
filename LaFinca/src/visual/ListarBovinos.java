@@ -1,38 +1,35 @@
 package visual;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.FlowLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
-import javax.swing.BoxLayout;
+import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.JTextPane;
+import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
-import javax.swing.ScrollPaneConstants;
 import javax.swing.WindowConstants;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.TitledBorder;
-import javax.swing.event.ListSelectionEvent;
-import javax.swing.event.ListSelectionListener;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 
 import logica.Becerrito;
 import logica.Bovino;
+import logica.ConfiguracionApp;
 import logica.Embarazo;
 import logica.GestionFinca;
 import logica.Toro;
@@ -41,21 +38,19 @@ import logica.Vaca;
 public class ListarBovinos extends JDialog {
 
 	private static final long serialVersionUID = -5479435531564122541L;
-	private JPanel contentPane = new JPanel();
+	private JPanel contentPane;
 	private DefaultTableModel model;
 	private JTable table;
-	private Object[] row;
 	private Bovino selected = null;
 	private JButton btnModificar;
 	private JButton btnEliminar;
 	private JButton btnMedicamentos;
 	private JComboBox<String> cbxTipo;
-	private JTextPane txtBusqueda;
+	private JTextField txtBusqueda;
+	private JLabel lblContador;
 
-	/**
-	 * Launch the application.
-	 */
 	public static void main(String[] args) {
+		EstilosUI.aplicarTemaInicial();
 		EventQueue.invokeLater(new Runnable() {
 			@Override
 			public void run() {
@@ -70,24 +65,46 @@ public class ListarBovinos extends JDialog {
 		});
 	}
 
-	/**
-	 * Create the frame.
-	 */
 	public ListarBovinos() {
 		setTitle("Listado de Bovinos");
-		setResizable(false);
-		setBounds(100, 100, 630, 319);
+		setResizable(true);
+		setMinimumSize(new Dimension(780, 460));
+		setSize(940, 560);
 		setLocationRelativeTo(null);
-		contentPane = new JPanel();
-		contentPane.setBorder(new EmptyBorder(5, 5, 5, 5));
-		contentPane.setLayout(new BorderLayout(0, 0));
+
+		contentPane = new JPanel(new BorderLayout(0, 12));
+		contentPane.setBorder(new EmptyBorder(14, 16, 14, 16));
 		setContentPane(contentPane);
 
-		JScrollPane scrollPane = new JScrollPane();
-		scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-		contentPane.add(scrollPane, BorderLayout.CENTER);
+		// --- BARRA SUPERIOR: Búsqueda y filtro ---
+		JPanel panelFiltros = new JPanel(new BorderLayout(10, 0));
 
-		String[] headers = {"Código", "Nombre", "Raza", "Tipo", "Foto", "Embarazada", "Fecha Parto"};
+		txtBusqueda = new JTextField();
+		txtBusqueda.putClientProperty("JTextField.placeholderText", "Buscar por nombre, código o raza...");
+		txtBusqueda.putClientProperty("JTextField.showClearButton", true);
+		txtBusqueda.getDocument().addDocumentListener(new DocumentListener() {
+			@Override public void insertUpdate(DocumentEvent e) { loadBovinos(txtBusqueda.getText()); }
+			@Override public void removeUpdate(DocumentEvent e) { loadBovinos(txtBusqueda.getText()); }
+			@Override public void changedUpdate(DocumentEvent e) { loadBovinos(txtBusqueda.getText()); }
+		});
+		panelFiltros.add(txtBusqueda, BorderLayout.CENTER);
+
+		JPanel panelDerechaFiltro = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+		JLabel lblMostrar = new JLabel("Mostrar:");
+		cbxTipo = new JComboBox<String>(new DefaultComboBoxModel<String>(new String[] {"Todos", "Vacas", "Toros", "Becerritos"}));
+		cbxTipo.setSelectedIndex(0);
+		cbxTipo.addActionListener(e -> {
+			limpiarSeleccion();
+			loadBovinos(txtBusqueda.getText());
+		});
+		panelDerechaFiltro.add(lblMostrar);
+		panelDerechaFiltro.add(cbxTipo);
+		panelFiltros.add(panelDerechaFiltro, BorderLayout.EAST);
+
+		contentPane.add(panelFiltros, BorderLayout.NORTH);
+
+		// --- TABLA CENTRAL ---
+		String[] headers = {"Código", "Nombre", "Raza", "Tipo / Edad", "Foto", "Estado Embarazo", "Fecha Parto"};
 		model = new DefaultTableModel() {
 			private static final long serialVersionUID = 1L;
 
@@ -104,125 +121,100 @@ public class ListarBovinos extends JDialog {
 				return false;
 			}
 		};
-
 		model.setColumnIdentifiers(headers);
+
 		table = new JTable(model);
 		table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-		table.setRowHeight(110);
-		table.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
-			@Override
-			public void valueChanged(ListSelectionEvent e) {
-				if (e.getValueIsAdjusting()) {
-					return;
-				}
+		table.setRowHeight(96);
+		table.getTableHeader().setReorderingAllowed(false);
+		table.getColumnModel().getColumn(0).setPreferredWidth(65);
+		table.getColumnModel().getColumn(1).setPreferredWidth(140);
+		table.getColumnModel().getColumn(2).setPreferredWidth(100);
+		table.getColumnModel().getColumn(3).setPreferredWidth(160);
+		table.getColumnModel().getColumn(4).setPreferredWidth(100);
+		table.getColumnModel().getColumn(5).setPreferredWidth(175);
+		table.getColumnModel().getColumn(6).setPreferredWidth(100);
+		EstilosUI.aplicarRenderizadorEstadoEmbarazo(table, 5);
+
+		table.getSelectionModel().addListSelectionListener(e -> {
+			if (!e.getValueIsAdjusting()) {
 				actualizarSeleccion();
 			}
 		});
-		scrollPane.setViewportView(table);
 
-		JPanel panel = new JPanel();
-		panel.setBorder(new TitledBorder(null, "", TitledBorder.LEADING, TitledBorder.TOP, null, null));
-		contentPane.add(panel, BorderLayout.SOUTH);
-		panel.setLayout(new FlowLayout(FlowLayout.RIGHT));
+		JScrollPane scrollPane = new JScrollPane(table);
+		contentPane.add(scrollPane, BorderLayout.CENTER);
 
-		btnModificar = new JButton("Modificar");
+		// --- BARRA INFERIOR ---
+		JPanel panelInferior = new JPanel(new BorderLayout());
+		lblContador = new JLabel(" ");
+		lblContador.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 0));
+		panelInferior.add(lblContador, BorderLayout.WEST);
+
+		JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+
+		JButton btnNuevo = EstilosUI.crearBotonPrimario("+ Nuevo");
+		btnNuevo.addActionListener(e -> {
+			AgregarBovino nuevo = new AgregarBovino();
+			nuevo.setModal(true);
+			nuevo.setVisible(true);
+			limpiarSeleccion();
+			loadBovinos(txtBusqueda.getText());
+		});
+		panelBotones.add(btnNuevo);
+
+		btnModificar = EstilosUI.crearBotonSecundario("Modificar");
 		btnModificar.setEnabled(false);
-		btnModificar.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				if (selected != null) {
-					AgregarBovino updBovino = new AgregarBovino(selected);
-					updBovino.setModal(true);
-					updBovino.setVisible(true);
+		btnModificar.addActionListener(e -> {
+			if (selected != null) {
+				AgregarBovino updBovino = new AgregarBovino(selected);
+				updBovino.setModal(true);
+				updBovino.setVisible(true);
+				limpiarSeleccion();
+				loadBovinos(txtBusqueda.getText());
+			}
+		});
+		panelBotones.add(btnModificar);
+
+		btnMedicamentos = EstilosUI.crearBotonSecundario("Ver Medicamentos");
+		btnMedicamentos.setEnabled(false);
+		btnMedicamentos.addActionListener(e -> {
+			if (selected != null) {
+				VerMedicamentosBovino ventanaMed = new VerMedicamentosBovino(selected);
+				ventanaMed.setModal(true);
+				ventanaMed.setVisible(true);
+			}
+		});
+		panelBotones.add(btnMedicamentos);
+
+		btnEliminar = EstilosUI.crearBotonPeligro("Eliminar");
+		btnEliminar.setEnabled(false);
+		btnEliminar.addActionListener(e -> {
+			if (selected != null) {
+				int select = JOptionPane.showConfirmDialog(
+						ListarBovinos.this,
+						"¿Estás seguro que deseas eliminar el bovino: " + selected.getNombre() + "?",
+						"Eliminar Bovino",
+						JOptionPane.YES_NO_OPTION,
+						JOptionPane.WARNING_MESSAGE);
+				if (select == JOptionPane.YES_OPTION) {
+					if (!GestionFinca.getInstancia().eliminarBovino(selected)) {
+						JOptionPane.showMessageDialog(ListarBovinos.this, "No se pudo eliminar el bovino en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
+						return;
+					}
 					limpiarSeleccion();
 					loadBovinos(txtBusqueda.getText());
 				}
 			}
 		});
-		btnModificar.setActionCommand("OK");
-		panel.add(btnModificar);
+		panelBotones.add(btnEliminar);
 
-		btnMedicamentos = new JButton("Ver Medicamentos");
-		btnMedicamentos.setEnabled(false);
-		btnMedicamentos.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				if (selected != null) {
-					VerMedicamentosBovino ventanaMed = new VerMedicamentosBovino(selected);
-					ventanaMed.setModal(true);
-					ventanaMed.setVisible(true);
-				}
-			}
-		});
-		panel.add(btnMedicamentos);
+		JButton btnCerrar = EstilosUI.crearBotonSecundario("Cerrar");
+		btnCerrar.addActionListener(e -> dispose());
+		panelBotones.add(btnCerrar);
 
-		btnEliminar = new JButton("Eliminar");
-		btnEliminar.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				if (selected != null) {
-					int select = JOptionPane.showConfirmDialog(
-							ListarBovinos.this,
-							"¿Estás seguro que deseas eliminar el bovino: " + selected.getNombre() + "?",
-							"Eliminar Bovino",
-							JOptionPane.YES_NO_OPTION,
-							JOptionPane.WARNING_MESSAGE);
-					if (select == JOptionPane.YES_OPTION) {
-						if (!GestionFinca.getInstancia().eliminarBovino(selected)) {
-							JOptionPane.showMessageDialog(ListarBovinos.this, "No se pudo eliminar el bovino en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
-							return;
-						}
-						limpiarSeleccion();
-						loadBovinos(txtBusqueda.getText());
-					}
-				}
-			}
-		});
-		btnEliminar.setEnabled(false);
-		btnEliminar.setActionCommand("OK");
-		panel.add(btnEliminar);
-
-		JButton btnCerrar = new JButton("Cancelar");
-		btnCerrar.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				dispose();
-			}
-		});
-		btnCerrar.setActionCommand("Cancel");
-		panel.add(btnCerrar);
-
-		JPanel panel_1 = new JPanel();
-		panel_1.setBorder(new TitledBorder(null, "", TitledBorder.LEADING, TitledBorder.TOP, null, null));
-		contentPane.add(panel_1, BorderLayout.NORTH);
-
-		cbxTipo = new JComboBox<String>();
-		cbxTipo.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				limpiarSeleccion();
-				loadBovinos(txtBusqueda.getText());
-			}
-		});
-		panel_1.setLayout(new BoxLayout(panel_1, BoxLayout.X_AXIS));
-
-		txtBusqueda = new JTextPane();
-		panel_1.add(txtBusqueda);
-
-		JButton btnBuscar = new JButton("Buscar");
-		if (ListarBovinos.class.getResource("/recursos/Lupa.png") != null) {
-			ImageIcon lupa = new ImageIcon(ListarBovinos.class.getResource("/recursos/Lupa.png"));
-			btnBuscar.setSelectedIcon(lupa);
-			btnBuscar.setIcon(lupa);
-		}
-		btnBuscar.addActionListener(new ActionListener() {
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				loadBovinos(txtBusqueda.getText());
-			}
-		});
-		panel_1.add(btnBuscar);
-		cbxTipo.setModel(new DefaultComboBoxModel<String>(new String[] {"Vacas", "Toros", "Becerritos"}));
-		cbxTipo.setSelectedIndex(0);
-		panel_1.add(cbxTipo);
+		panelInferior.add(panelBotones, BorderLayout.EAST);
+		contentPane.add(panelInferior, BorderLayout.SOUTH);
 
 		loadBovinos("");
 	}
@@ -235,9 +227,9 @@ public class ListarBovinos extends JDialog {
 				String idSeleccionado = valorCelda.toString();
 				selected = GestionFinca.getInstancia().buscarBovinoPorId(idSeleccionado);
 				boolean habilitado = (selected != null);
-				if (btnEliminar != null) btnEliminar.setEnabled(habilitado);
-				if (btnModificar != null) btnModificar.setEnabled(habilitado);
-				if (btnMedicamentos != null) btnMedicamentos.setEnabled(habilitado);
+				btnEliminar.setEnabled(habilitado);
+				btnModificar.setEnabled(habilitado);
+				btnMedicamentos.setEnabled(habilitado);
 				return;
 			}
 		}
@@ -258,7 +250,8 @@ public class ListarBovinos extends JDialog {
 		String filtro = busqueda.trim().toLowerCase();
 		boolean porNombre = bovino.getNombre() != null && bovino.getNombre().toLowerCase().contains(filtro);
 		boolean porId = bovino.getId() != null && bovino.getId().toLowerCase().contains(filtro);
-		return porNombre || porId;
+		boolean porRaza = bovino.getRaza() != null && bovino.getRaza().toLowerCase().contains(filtro);
+		return porNombre || porId || porRaza;
 	}
 
 	private void loadBovinos(String busqueda) {
@@ -267,13 +260,12 @@ public class ListarBovinos extends JDialog {
 		if (tipo == null) {
 			return;
 		}
+		boolean todos = tipo.equalsIgnoreCase("Todos");
 
-		if (tipo.equalsIgnoreCase("vacas")) {
+		if (todos || tipo.equalsIgnoreCase("Vacas")) {
 			for (Vaca vaca : GestionFinca.getInstancia().getLasVacas()) {
-				if (!coincideBusqueda(vaca, busqueda)) {
-					continue;
-				}
-				row = new Object[model.getColumnCount()];
+				if (!coincideBusqueda(vaca, busqueda)) continue;
+				Object[] row = new Object[model.getColumnCount()];
 				row[0] = vaca.getId();
 				row[1] = vaca.getNombre();
 				row[2] = vaca.getRaza();
@@ -290,17 +282,17 @@ public class ListarBovinos extends JDialog {
 						row[6] = (fechaParto != null) ? fechaParto.toString() : "N/A";
 					}
 				} else {
-					row[5] = "N/A";
+					row[5] = "No embarazada";
 					row[6] = "N/A";
 				}
 				model.addRow(row);
 			}
-		} else if (tipo.equalsIgnoreCase("toros")) {
+		}
+
+		if (todos || tipo.equalsIgnoreCase("Toros")) {
 			for (Toro toro : GestionFinca.getInstancia().getLosToros()) {
-				if (!coincideBusqueda(toro, busqueda)) {
-					continue;
-				}
-				row = new Object[model.getColumnCount()];
+				if (!coincideBusqueda(toro, busqueda)) continue;
+				Object[] row = new Object[model.getColumnCount()];
 				row[0] = toro.getId();
 				row[1] = toro.getNombre();
 				row[2] = toro.getRaza();
@@ -310,12 +302,12 @@ public class ListarBovinos extends JDialog {
 				row[6] = "N/A";
 				model.addRow(row);
 			}
-		} else if (tipo.equalsIgnoreCase("Becerritos")) {
+		}
+
+		if (todos || tipo.equalsIgnoreCase("Becerritos")) {
 			for (Becerrito becerro : GestionFinca.getInstancia().getLosBecerritos()) {
-				if (!coincideBusqueda(becerro, busqueda)) {
-					continue;
-				}
-				row = new Object[model.getColumnCount()];
+				if (!coincideBusqueda(becerro, busqueda)) continue;
+				Object[] row = new Object[model.getColumnCount()];
 				row[0] = becerro.getId();
 				row[1] = becerro.getNombre();
 				row[2] = becerro.getRaza();
@@ -323,7 +315,7 @@ public class ListarBovinos extends JDialog {
 				if (becerro.getFechaNac() != null) {
 					long mesesEdad = ChronoUnit.MONTHS.between(becerro.getFechaNac(), LocalDate.now());
 					if (mesesEdad >= 24) {
-						row[3] = "Becerrito (¡" + mesesEdad + " meses! Listo para adulto)";
+						row[3] = "Becerrito (" + mesesEdad + " m - Adulto)";
 					} else {
 						row[3] = "Becerrito (" + mesesEdad + " meses)";
 					}
@@ -336,35 +328,15 @@ public class ListarBovinos extends JDialog {
 				model.addRow(row);
 			}
 		}
+
+		int total = model.getRowCount();
+		if (lblContador != null) {
+			lblContador.setText(total + (total == 1 ? " animal encontrado" : " animales encontrados"));
+		}
 	}
 
 	private ImageIcon buscarImagen(Bovino bovino) {
-		if (bovino == null) {
-			return null;
-		}
-		// 1. Intentar con la ruta guardada en el bovino (normalizada)
-		if (bovino.getUrlImagen() != null && !bovino.getUrlImagen().trim().isEmpty()) {
-			Path rutaGuardada = Paths.get(bovino.getUrlImagen().replace("\\", "/"));
-			if (Files.isRegularFile(rutaGuardada)) {
-				return escalarIcono(rutaGuardada);
-			}
-		}
-		// 2. Fallback directo sin recorrido recursivo del disco
-		Path carpeta = Paths.get("src", "images");
-		String base = "img_" + bovino.getId();
-		String[] extensiones = {".jpg", ".jpeg", ".png"};
-		for (String ext : extensiones) {
-			Path candidato = carpeta.resolve(base + ext);
-			if (Files.isRegularFile(candidato)) {
-				return escalarIcono(candidato);
-			}
-		}
-		return null;
-	}
-
-	private ImageIcon escalarIcono(Path ruta) {
-		ImageIcon imagenIcono = new ImageIcon(ruta.toAbsolutePath().toString());
-		java.awt.Image imagenEscalada = imagenIcono.getImage().getScaledInstance(100, 100, java.awt.Image.SCALE_SMOOTH);
-		return new ImageIcon(imagenEscalada);
+		Path ruta = ConfiguracionApp.resolverRutaImagen(bovino);
+		return EstilosUI.escalarImagenProporcional(ruta, 88, 88);
 	}
 }
