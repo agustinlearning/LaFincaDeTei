@@ -34,7 +34,6 @@ public class Embarazo {
         }
 
         long diasTranscurridos = ChronoUnit.DAYS.between(fechaEmbarazo, LocalDate.now());
-        int DIAS_GESTACION = 283;
 
         if (diasTranscurridos >= (DIAS_GESTACION + 2)) {
             return "¡PELIGRO ROJO! (" + diasTranscurridos + " días)";
@@ -46,11 +45,24 @@ public class Embarazo {
             return "En curso (" + diasTranscurridos + " días)";
         }
     }
-    
-    public void terminarEmbarazo(String nombre, LocalDate nacimiento) {
-        this.setPadre(GestionFinca.getInstancia().buscarToroPorNombre(nombre));
+
+    public boolean requiereAlerta() {
+        if (Boolean.TRUE.equals(finalizado) || fechaEmbarazo == null) {
+            return false;
+        }
+        long diasTranscurridos = ChronoUnit.DAYS.between(fechaEmbarazo, LocalDate.now());
+        return diasTranscurridos >= 220;
+    }
+
+    public void terminarEmbarazo(Toro padre, LocalDate nacimiento) {
+        this.setPadre(padre);
         this.setFechaParto(nacimiento);
         this.setFinalizado(true);
+    }
+
+    public void terminarEmbarazo(String nombre, LocalDate nacimiento) {
+        Toro toro = (nombre != null) ? GestionFinca.getInstancia().buscarToroPorNombre(nombre) : null;
+        terminarEmbarazo(toro, nacimiento);
     }
 
 	public Toro getPadre() {
@@ -87,7 +99,9 @@ public class Embarazo {
 
 	public String getId() {
 		return id;
-	}	
-	
-	
+	}
+
+	public void setId(String id) {
+		this.id = id;
+	}
 }

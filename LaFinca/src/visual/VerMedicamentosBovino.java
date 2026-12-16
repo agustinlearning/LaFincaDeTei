@@ -73,14 +73,17 @@ public class VerMedicamentosBovino extends JDialog {
                 }
                 
                 // 1. Guardar en Base de Datos
-                GestorBaseDatos.asignarMedicamentoBovino(bovinoSeleccionado.getId(), med.getId());
+                if (!GestorBaseDatos.asignarMedicamentoBovino(bovinoSeleccionado.getId(), med.getId())) {
+                    JOptionPane.showMessageDialog(VerMedicamentosBovino.this, "Error al guardar el medicamento en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
                 
                 // 2. Guardar en memoria RAM del animal
                 bovinoSeleccionado.getMisMedicamentos().add(med);
                 
                 // 3. Actualizar la lista visual
                 modeloLista.addElement(med.toString());
-                JOptionPane.showMessageDialog(null, "Medicamento aplicado correctamente.");
+                JOptionPane.showMessageDialog(VerMedicamentosBovino.this, "Medicamento aplicado correctamente.");
             }
         });
         contentPanel.add(btnAplicar);

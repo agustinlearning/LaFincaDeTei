@@ -59,15 +59,15 @@ public class AgregarMedicamento extends JDialog {
                     return;
                 }
                 
-                Medicamento nuevoMed = new Medicamento(null, txtNombre.getText(), txtDosis.getText());
+                Medicamento nuevoMed = new Medicamento(null, txtNombre.getText().trim(), txtDosis.getText().trim());
                 
-                GestorBaseDatos.insertarMedicamentoCatalogo(nuevoMed);
-                
-                GestionFinca.getInstancia().agregarMedicamentoCatalogo(nuevoMed);
-                
-                JOptionPane.showMessageDialog(null, "Medicamento registrado en el catálogo", "Éxito", JOptionPane.INFORMATION_MESSAGE);
-                txtNombre.setText("");
-                txtDosis.setText("");
+                if (GestionFinca.getInstancia().agregarMedicamentoCatalogo(nuevoMed)) {
+                    JOptionPane.showMessageDialog(AgregarMedicamento.this, "Medicamento registrado en el catálogo", "Éxito", JOptionPane.INFORMATION_MESSAGE);
+                    txtNombre.setText("");
+                    txtDosis.setText("");
+                } else {
+                    JOptionPane.showMessageDialog(AgregarMedicamento.this, "Error al guardar el medicamento en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         });
         buttonPane.add(okButton);

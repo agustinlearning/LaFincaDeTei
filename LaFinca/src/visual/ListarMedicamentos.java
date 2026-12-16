@@ -49,30 +49,28 @@ public class ListarMedicamentos extends JDialog {
         
         table = new JTable(model);
         table.setRowHeight(30);
+        table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         
-        table.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                int index = table.getSelectedRow();
-                if(index >= 0) {
-                    Object valorCelda = table.getValueAt(index, 0);
-                    if (valorCelda != null) {
-                        String idSeleccionado = valorCelda.toString();
-                        
-                        // Buscar el medicamento en el catálogo
-                        selected = null;
-                        for (Medicamento m : GestionFinca.getInstancia().getCatalogoMedicamentos()) {
-                            if (m.getId().equals(idSeleccionado)) {
-                                selected = m;
-                                break;
-                            }
-                        }
-                        
-                        if (selected != null && btnEliminar != null) {
-                            btnEliminar.setEnabled(true);
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (e.getValueIsAdjusting()) {
+                return;
+            }
+            int index = table.getSelectedRow();
+            selected = null;
+            if (index >= 0) {
+                Object valorCelda = table.getValueAt(index, 0);
+                if (valorCelda != null) {
+                    String idSeleccionado = valorCelda.toString();
+                    for (Medicamento m : GestionFinca.getInstancia().getCatalogoMedicamentos()) {
+                        if (idSeleccionado.equals(m.getId())) {
+                            selected = m;
+                            break;
                         }
                     }
                 }
+            }
+            if (btnEliminar != null) {
+                btnEliminar.setEnabled(selected != null);
             }
         });
         scrollPane.setViewportView(table);
@@ -88,12 +86,15 @@ public class ListarMedicamentos extends JDialog {
         btnEliminar.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 if (selected != null) {
-                    int confirm = JOptionPane.showConfirmDialog(null, 
-                        "¿Seguro que deseas eliminar '" + selected.getNombre() + "' del catálogo global?", 
+                    int confirm = JOptionPane.showConfirmDialog(ListarMedicamentos.this, 
+                        "¿Seguro que deseas eliminar '" + selected.getNombre() + "' del catálogo global?\nTambién se quitará del historial de los animales que lo tengan asignado.", 
                         "Confirmar Eliminación", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
                         
                     if (confirm == JOptionPane.YES_OPTION) {
-                        GestionFinca.getInstancia().eliminarMedicamentoCatalogo(selected);
+                        if (!GestionFinca.getInstancia().eliminarMedicamentoCatalogo(selected)) {
+                            JOptionPane.showMessageDialog(ListarMedicamentos.this, "Error al eliminar el medicamento de la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
+                            return;
+                        }
                         btnEliminar.setEnabled(false);
                         selected = null;
                         loadMedicamentos(); // Recarga la tabla para que desaparezca
