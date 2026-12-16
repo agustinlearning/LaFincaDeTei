@@ -36,60 +36,62 @@ Aplicación de escritorio en **Java** para la gestión ganadera de una finca: co
 
 ## Tecnologías y arquitectura
 
-- **Lenguaje:** Java 8 (`1.8` o superior)
+- **Lenguaje:** Java 21 LTS
 - **Interfaz gráfica:** Java Swing + [FlatLaf 3.5.4](https://www.formdev.com/flatlaf/) + [LGoodDatePicker 11.2.1](https://github.com/LGoodDatePicker/LGoodDatePicker)
 - **Base de datos:** SQLite embebido (`sqlite-jdbc` 3.42.0.0)
-- **Compilación y dependencias:** Maven
+- **Compilación y dependencias:** Maven (estructura estándar)
 
 ### Estructura del proyecto
 
 ```text
 LaFincaDeTei/
-├── pom.xml                          # Configuración Maven (raíz)
-├── docs/capturas/                   # Capturas de pantalla (antes y después)
-└── LaFinca/
-    ├── pom.xml                      # Configuración Maven y empaquetado JAR
-    ├── src/
-    │   ├── logica/
-    │   │   ├── Bovino.java          # Clase base abstracta
-    │   │   ├── Vaca.java            # Embarazos e hijos
-    │   │   ├── Toro.java            # Descendencia
-    │   │   ├── Becerrito.java       # Número/arete, género, madre y padre
-    │   │   ├── Embarazo.java        # Reglas de gestación (283 días) y alertas
-    │   │   ├── Medicamento.java     # Entidad del catálogo médico
-    │   │   ├── GestionFinca.java    # Coordinador principal (Singleton)
-    │   │   ├── GestorBaseDatos.java # Persistencia SQLite, migraciones y backups
-    │   │   └── ConfiguracionApp.java# Rutas centralizadas (~/.lafincadetei/)
-    │   ├── visual/
-    │   │   ├── EstilosUI.java       # Tema FlatLaf (claro/oscuro) y helpers UI
-    │   │   ├── Principal.java       # Punto de entrada y Panel de Control
-    │   │   ├── ListarBovinos.java   # Listado con búsqueda en vivo y filtros
-    │   │   ├── AgregarBovino.java   # Registro y edición de animales
-    │   │   ├── RegistrarEmbarazo.java
-    │   │   ├── FinalizarParto.java
-    │   │   ├── AgregarMedicamento.java
-    │   │   ├── ListarMedicamentos.java
-    │   │   └── VerMedicamentosBovino.java
-    │   └── recursos/                # Iconos y recursos gráficos
+├── pom.xml                                  # Configuración Maven única (Java 21 + JAR ejecutable)
+├── docs/capturas/                           # Capturas de pantalla (antes y después)
+└── src/
+    ├── main/
+    │   ├── java/
+    │   │   ├── logica/
+    │   │   │   ├── Bovino.java              # Clase base abstracta
+    │   │   │   ├── Vaca.java                # Embarazos e hijos
+    │   │   │   ├── Toro.java                # Descendencia
+    │   │   │   ├── Becerrito.java           # Número/arete, género, madre y padre
+    │   │   │   ├── Embarazo.java            # Reglas de gestación (283 días) y alertas
+    │   │   │   ├── Medicamento.java         # Entidad del catálogo médico
+    │   │   │   ├── GestionFinca.java        # Coordinador principal (Singleton)
+    │   │   │   ├── GestorBaseDatos.java     # Persistencia SQLite, migraciones y backups
+    │   │   │   └── ConfiguracionApp.java    # Rutas centralizadas (~/.lafincadetei/)
+    │   │   └── visual/
+    │   │       ├── EstilosUI.java           # Tema FlatLaf (claro/oscuro) y helpers UI
+    │   │       ├── Principal.java           # Punto de entrada y Panel de Control
+    │   │       ├── ListarBovinos.java       # Listado con búsqueda en vivo y filtros
+    │   │       ├── AgregarBovino.java       # Registro y edición de animales
+    │   │       ├── RegistrarEmbarazo.java
+    │   │       ├── FinalizarParto.java
+    │   │       ├── AgregarMedicamento.java
+    │   │       ├── ListarMedicamentos.java
+    │   │       └── VerMedicamentosBovino.java
+    │   └── resources/
+    │       └── recursos/                    # Iconos y recursos gráficos
     └── test/
-        └── PruebasFase2.java        # Suite de pruebas automatizadas (BD temporal)
+        └── java/
+            └── PruebasFase2.java            # Suite de pruebas automatizadas (BD temporal)
 ```
 
 ---
 
 ## Requisitos e instalación
 
-- **JDK 8** o superior (probado en JDK 8 y JDK 21).
+- **JDK 21 LTS** (asegúrate de configurarlo como Project SDK en IntelliJ IDEA).
 - **Maven 3.x** (o IntelliJ IDEA con soporte Maven integrado).
 
 ### Ejecutar desde IntelliJ IDEA
 1. Clona el repositorio y ábrelo en IntelliJ IDEA.
-2. Abre la pestaña **Maven** y haz clic en **Reload All Maven Projects** para descargar `sqlite-jdbc`, `LGoodDatePicker` y `flatlaf`.
-3. Ejecuta la clase principal: `visual.Principal`.
+2. En **File → Project Structure → Project**, selecciona **SDK: Java 21**.
+3. Abre la pestaña **Maven** y haz clic en **Reload All Maven Projects** para descargar `sqlite-jdbc`, `LGoodDatePicker` y `flatlaf`.
+4. Ejecuta la clase principal: `visual.Principal`.
 
 ### Compilar y empaquetar desde terminal (Maven)
 ```bash
-cd LaFinca
 mvn clean package
 java -jar target/laFincaDeTei-1.0-SNAPSHOT-jar-with-dependencies.jar
 ```
@@ -100,9 +102,9 @@ Las pruebas usan una base de datos SQLite temporal y no modifican tus datos real
 ```bash
 # Desde la raíz del repositorio (compilación directa con javac)
 mkdir -p /tmp/finca_test/classes /tmp/finca_test/test_classes
-CP="LaFinca/lib/sqlite-jdbc-3.42.0.0.jar:LaFinca/lib/LGoodDatePicker-11.2.1.jar:<ruta-a-flatlaf.jar>"
-javac -encoding UTF-8 -cp "$CP" -d /tmp/finca_test/classes $(find LaFinca/src -name '*.java')
-javac -encoding UTF-8 -cp "/tmp/finca_test/classes:$CP" -d /tmp/finca_test/test_classes LaFinca/test/PruebasFase2.java
+CP="lib/sqlite-jdbc-3.42.0.0.jar:lib/LGoodDatePicker-11.2.1.jar:<ruta-a-flatlaf.jar>"
+javac --release 21 -encoding UTF-8 -cp "$CP" -d /tmp/finca_test/classes $(find src/main/java -name '*.java')
+javac --release 21 -encoding UTF-8 -cp "/tmp/finca_test/classes:$CP" -d /tmp/finca_test/test_classes src/test/java/PruebasFase2.java
 java -cp "/tmp/finca_test/test_classes:/tmp/finca_test/classes:$CP" PruebasFase2
 ```
 

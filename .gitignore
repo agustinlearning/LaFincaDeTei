@@ -1,1 +1,29 @@
-/target/
+# Compilación Maven / Java
+target/
+*.class
+bin/
+out/
+
+# Bases de datos locales y respaldos
+*.db
+*.db-journal
+*.db-wal
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Eclipse
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
