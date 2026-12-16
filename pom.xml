@@ -34,5 +34,17 @@
 			<version>11.2.1</version>
 		</dependency>
 	</dependencies>
+	<build>
+		<sourceDirectory>LaFinca/src</sourceDirectory>
+		<resources>
+			<resource>
+				<directory>LaFinca/src</directory>
+				<includes>
+					<include>recursos/*.png</include>
+					<include>recursos/*.jpg</include>
+				</includes>
+			</resource>
+		</resources>
+	</build>
 
 </project>
